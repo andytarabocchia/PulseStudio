@@ -1,0 +1,282 @@
+/* ==========================================================================
+   PULSE STUDIO — Multi-Theme & Seasonal Design Tokens
+   Themes: Glass (default + 4 seasonal backdrops), Night / Dark (OLED), Calm
+   Zero external assets — crisp offline rendering on iPad, iPhone, Desktop
+   ========================================================================== */
+
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", Roboto, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+  --radius-xl: 24px;
+  --radius-lg: 18px;
+  --radius-md: 14px;
+  --radius-sm: 10px;
+  --radius-pill: 999px;
+
+  --sidebar-w: 232px;
+  --rail-w: 76px;
+  --bottom-nav-h: 64px;
+  --header-h: 64px;
+
+  --transition-fast: 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-med: 260ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Default fallback tokens (Glass — Winter) */
+  --bg: #08111F;
+  --surface: rgba(12, 20, 36, 0.62);
+  --surface-elevated: rgba(17, 28, 48, 0.76);
+  --surface-subtle: rgba(255, 255, 255, 0.07);
+  --surface-hover: rgba(255, 255, 255, 0.11);
+  --surface-nav: rgba(9, 15, 28, 0.76);
+  --surface-modal: rgba(13, 22, 38, 0.94);
+
+  --border: rgba(255, 255, 255, 0.13);
+  --border-strong: rgba(255, 255, 255, 0.24);
+  --inner-glow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --shadow-card: 0 14px 36px rgba(2, 8, 20, 0.36);
+  --blur: blur(18px) saturate(135%);
+
+  --text: #F4F8FD;
+  --text-muted: #B6C7DC;
+  --text-soft: #8EA3BE;
+
+  --accent: #5EF2D6;
+  --accent-soft: rgba(94, 242, 214, 0.16);
+  --accent-border: rgba(94, 242, 214, 0.38);
+  --accent-2: #7CB7FF;
+  --accent-2-soft: rgba(124, 183, 255, 0.16);
+  --accent-ink: #06161C;
+
+  --status-good: #5EF2D6;
+  --status-warn: #F7C259;
+  --status-danger: #FF7575;
+
+  --muscle-recovered: #48DFC3;
+  --muscle-active: #F5BC4A;
+  --muscle-fatigued: #FF6B72;
+  --muscle-base: rgba(255, 255, 255, 0.11);
+  --muscle-stroke: rgba(255, 255, 255, 0.24);
+
+  --heat-0: rgba(255, 255, 255, 0.08);
+  --heat-1: rgba(94, 242, 214, 0.30);
+  --heat-2: rgba(94, 242, 214, 0.62);
+  --heat-3: #5EF2D6;
+
+  --ring-track: rgba(255, 255, 255, 0.12);
+  --backdrop-display: block;
+
+  /* Seasonal sky & landscape defaults (Winter) */
+  --sky-top: #071122;
+  --sky-mid: #102442;
+  --sky-bot: #1C3A5E;
+  --glow-1: rgba(152, 224, 255, 0.24);
+  --glow-2: rgba(94, 242, 214, 0.15);
+  --ridge-far: #162B47;
+  --ridge-mid: #0F2038;
+  --ridge-near: #091426;
+  --ridge-rim: rgba(206, 238, 255, 0.30);
+  --mist-color: rgba(190, 226, 255, 0.16);
+  --horizon-band: rgba(164, 219, 255, 0.14);
+}
+
+/* ==========================================================================
+   THEME 1: GLASS (Default + 4 Seasonal Overrides)
+   ========================================================================== */
+
+html[data-theme="glass"] {
+  color-scheme: dark;
+  --backdrop-display: block;
+}
+
+/* Winter (Dec–Feb): deep twilight blue/slate snow peaks with frosty mist */
+html[data-theme="glass"][data-season="winter"] {
+  --bg: #081222;
+  --sky-top: #06101F;
+  --sky-mid: #102544;
+  --sky-bot: #1F3E63;
+  --glow-1: rgba(162, 226, 255, 0.26);
+  --glow-2: rgba(94, 242, 214, 0.16);
+  --ridge-far: #182F4E;
+  --ridge-mid: #10213A;
+  --ridge-near: #081223;
+  --ridge-rim: rgba(215, 242, 255, 0.34);
+  --mist-color: rgba(194, 230, 255, 0.20);
+  --horizon-band: rgba(156, 215, 255, 0.16);
+}
+
+/* Spring (Mar–May): cool dawn teal/sage ridge with soft morning glow */
+html[data-theme="glass"][data-season="spring"] {
+  --bg: #091B1E;
+  --sky-top: #07191E;
+  --sky-mid: #133A3E;
+  --sky-bot: #2D605B;
+  --glow-1: rgba(160, 238, 214, 0.26);
+  --glow-2: rgba(246, 216, 174, 0.22);
+  --ridge-far: #1B4442;
+  --ridge-mid: #113031;
+  --ridge-near: #091D20;
+  --ridge-rim: rgba(196, 246, 224, 0.28);
+  --mist-color: rgba(202, 244, 226, 0.18);
+  --horizon-band: rgba(246, 220, 184, 0.18);
+}
+
+/* Summer (Jun–Aug): warm coastal blue/indigo dusk with subtle golden horizon */
+html[data-theme="glass"][data-season="summer"] {
+  --bg: #09132B;
+  --sky-top: #08112B;
+  --sky-mid: #172E5E;
+  --sky-bot: #3A5480;
+  --glow-1: rgba(255, 198, 124, 0.30);
+  --glow-2: rgba(124, 183, 255, 0.20);
+  --ridge-far: #1B2F59;
+  --ridge-mid: #122142;
+  --ridge-near: #09132A;
+  --ridge-rim: rgba(255, 214, 158, 0.30);
+  --mist-color: rgba(255, 206, 146, 0.16);
+  --horizon-band: rgba(255, 194, 118, 0.24);
+}
+
+/* Fall (Sep–Nov): muted amber/plum pine ridge at dusk */
+html[data-theme="glass"][data-season="fall"] {
+  --bg: #140F1F;
+  --sky-top: #120D1F;
+  --sky-mid: #321F38;
+  --sky-bot: #693E3E;
+  --glow-1: rgba(242, 160, 102, 0.28);
+  --glow-2: rgba(186, 130, 196, 0.18);
+  --ridge-far: #342136;
+  --ridge-mid: #211526;
+  --ridge-near: #130C18;
+  --ridge-rim: rgba(248, 188, 138, 0.28);
+  --mist-color: rgba(242, 174, 124, 0.16);
+  --horizon-band: rgba(240, 158, 104, 0.22);
+}
+
+/* Low-power Safari / no-backdrop-filter / reduced-transparency graceful fallback */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html[data-theme="glass"] {
+    --blur: none;
+    --surface: rgba(12, 20, 35, 0.92);
+    --surface-elevated: rgba(17, 27, 46, 0.96);
+    --surface-nav: rgba(9, 15, 28, 0.96);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html[data-theme="glass"] {
+    --blur: none;
+    --surface: rgba(12, 20, 35, 0.93);
+    --surface-elevated: rgba(17, 27, 46, 0.97);
+    --surface-nav: rgba(9, 15, 28, 0.97);
+  }
+}
+
+html[data-theme="glass"][data-low-power="true"] {
+  --blur: none;
+  --surface: rgba(12, 20, 35, 0.92);
+  --surface-elevated: rgba(17, 27, 46, 0.96);
+  --surface-nav: rgba(9, 15, 28, 0.96);
+}
+
+/* ==========================================================================
+   THEME 2: NIGHT / DARK (OLED Performance)
+   ========================================================================== */
+
+html[data-theme="night"] {
+  color-scheme: dark;
+  --backdrop-display: none;
+  --blur: none;
+
+  --bg: #0D0F14;
+  --surface: #161A22;
+  --surface-elevated: #1D222D;
+  --surface-subtle: rgba(255, 255, 255, 0.045);
+  --surface-hover: rgba(255, 255, 255, 0.085);
+  --surface-nav: #11141B;
+  --surface-modal: #151921;
+
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --inner-glow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.42);
+
+  --text: #F4F7FB;
+  --text-muted: #9BA7B8;
+  --text-soft: #758296;
+
+  --accent: #22E5D8;
+  --accent-soft: rgba(34, 229, 216, 0.14);
+  --accent-border: rgba(34, 229, 216, 0.36);
+  --accent-2: #B8F852;
+  --accent-2-soft: rgba(184, 248, 82, 0.14);
+  --accent-ink: #071316;
+
+  --status-good: #22E5D8;
+  --status-warn: #F7C259;
+  --status-danger: #FF6B72;
+
+  --muscle-recovered: #22E5D8;
+  --muscle-active: #F5BC4A;
+  --muscle-fatigued: #FF636B;
+  --muscle-base: rgba(255, 255, 255, 0.08);
+  --muscle-stroke: rgba(255, 255, 255, 0.19);
+
+  --heat-0: rgba(255, 255, 255, 0.06);
+  --heat-1: rgba(34, 229, 216, 0.28);
+  --heat-2: rgba(34, 229, 216, 0.62);
+  --heat-3: #B8F852;
+
+  --ring-track: rgba(255, 255, 255, 0.09);
+}
+
+/* ==========================================================================
+   THEME 3: CALM (Warm Minimalist Editorial)
+   ========================================================================== */
+
+html[data-theme="calm"] {
+  color-scheme: light;
+  --backdrop-display: none;
+  --blur: none;
+
+  --bg: #F7F4EE;
+  --surface: #FFFFFF;
+  --surface-elevated: #FBF9F5;
+  --surface-subtle: #F2EDE4;
+  --surface-hover: #EAE3D7;
+  --surface-nav: rgba(255, 255, 255, 0.94);
+  --surface-modal: #FFFFFF;
+
+  --border: #E8E1D6;
+  --border-strong: #D4CABB;
+  --inner-glow: none;
+  --shadow-card: 0 3px 16px rgba(36, 30, 20, 0.055), 0 1px 2px rgba(36, 30, 20, 0.035);
+
+  --text: #1C221F;
+  --text-muted: #525D57;
+  --text-soft: #6E7972;
+
+  --accent: #3F6E57;
+  --accent-soft: rgba(63, 110, 87, 0.12);
+  --accent-border: rgba(63, 110, 87, 0.32);
+  --accent-2: #C2684D;
+  --accent-2-soft: rgba(194, 104, 77, 0.13);
+  --accent-ink: #FFFFFF;
+
+  --status-good: #3F6E57;
+  --status-warn: #B8791E;
+  --status-danger: #BF4F3B;
+
+  --muscle-recovered: #4A8367;
+  --muscle-active: #D48C29;
+  --muscle-fatigued: #C45942;
+  --muscle-base: #ECE7DE;
+  --muscle-stroke: #C8BFB0;
+
+  --heat-0: #EAE4D9;
+  --heat-1: rgba(63, 110, 87, 0.30);
+  --heat-2: rgba(63, 110, 87, 0.65);
+  --heat-3: #3F6E57;
+
+  --ring-track: #EAE4D9;
+}

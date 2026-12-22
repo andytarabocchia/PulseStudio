@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="glass" data-season="winter">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0D0F14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PULSE STUDIO">
+  <meta name="description" content="Private, local-first multi-theme Athlete OS for iPad, iPhone, and desktop.">
+  <title>PULSE STUDIO — Athlete OS</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png">
+  <link rel="stylesheet" href="./css/themes.css">
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+  <!-- Lightweight Seasonal SVG + CSS Backdrop (visible in Glass theme only; works 100% offline) -->
+  <div class="seasonal-backdrop" aria-hidden="true">
+    <svg class="seasonal-svg" viewBox="0 0 1440 520" preserveAspectRatio="none" focusable="false">
+      <defs>
+        <linearGradient id="mistGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="white" stop-opacity="0"/>
+          <stop offset="50%" stop-color="white" stop-opacity="0.5"/>
+          <stop offset="100%" stop-color="white" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <!-- Far Horizon Mountain Ridge -->
+      <path class="ridge-far" d="M0,335 L110,262 L235,300 L380,210 L515,272 L670,178 L825,256 L980,192 L1140,266 L1285,204 L1440,268 L1440,520 L0,520 Z"/>
+      <path class="ridge-rim" stroke-width="1.5" d="M0,335 L110,262 L235,300 L380,210 L515,272 L670,178 L825,256 L980,192 L1140,266 L1285,204 L1440,268"/>
+      <!-- Soft Atmospheric Mist Layer -->
+      <rect class="mist-band" x="0" y="255" width="1440" height="90" opacity="0.55"/>
+      <!-- Mid Mountain Silhouette -->
+      <path class="ridge-mid" d="M0,390 L145,318 L290,362 L455,286 L610,342 L775,270 L930,338 L1095,284 L1260,348 L1440,302 L1440,520 L0,520 Z"/>
+      <!-- Near Foreground Ridge -->
+      <path class="ridge-near" d="M0,446 L180,398 L360,432 L540,382 L740,428 L945,388 L1160,430 L1320,394 L1440,420 L1440,520 L0,520 Z"/>
+    </svg>
+  </div>
+
+  <div class="app-shell">
+    <!-- Desktop Sidebar / iPad Landscape Icon Rail -->
+    <aside class="sidebar" aria-label="Primary Navigation">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">PULSE STUDIO</span>
+          <span class="brand-sub">Athlete OS</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <button class="nav-item active" data-view="home" title="Home" aria-label="Home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+          <span class="nav-label">Home</span>
+        </button>
+        <button class="nav-item" data-view="workouts" title="Workouts" aria-label="Workouts">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span class="nav-label">Workouts</span>
+        </button>
+        <button class="nav-item" data-view="recovery" title="Recovery" aria-label="Recovery">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-9.2-9.2C1.2 8.2 3.4 4.5 7 4.5c2.1 0 3.7 1.1 5 2.7 1.3-1.6 2.9-2.7 5-2.7 3.6 0 5.8 3.7 4.2 7.3C19 16.5 12 21 12 21z"/></svg>
+          <span class="nav-label">Recovery</span>
+        </button>
+        <button class="nav-item" data-view="log" title="Log & PRs" aria-label="Log">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>
+          <span class="nav-label">Log</span>
+        </button>
+        <button class="nav-item" data-view="plan" title="Plan" aria-label="Plan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+          <span class="nav-label">Plan</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="nav-item" id="sidebar-guide-btn" type="button" title="How It Works Guide" aria-label="How It Works Guide">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span class="nav-label">How It Works</span>
+        </button>
+        <button class="nav-item" data-view="settings" title="Settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span class="nav-label">Settings</span>
+        </button>
+
+        <button class="profile-pill-card" id="sidebar-profile-btn" title="Profile & Settings" aria-label="Open Profile Settings">
+          <div class="profile-avatar" id="sidebar-avatar">A</div>
+          <div class="profile-meta">
+            <div class="profile-name" id="sidebar-profile-name">Adult Athlete</div>
+            <div class="profile-mode-tag" id="sidebar-profile-mode">Adult Mode</div>
+          </div>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main App Canvas -->
+    <main class="app-main">
+      <!-- Top Header with Compact Theme Quick-Toggle -->
+      <header class="top-header">
+        <div class="header-left">
+          <div class="mobile-brand">
+            <div class="brand-mark" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>
+              </svg>
+            </div>
+          </div>
+          <div class="header-title-wrap">
+            <h1 class="page-title" id="header-title">PULSE STUDIO</h1>
+            <p class="page-subtitle" id="header-subtitle">Athlete OS · Local-First</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" class="guide-pill-btn" id="header-guide-btn" aria-label="How PULSE STUDIO Works" title="How PULSE STUDIO Works">
+            <span aria-hidden="true">?</span>
+            <span class="guide-pill-label">Guide</span>
+          </button>
+
+          <div class="theme-quick-toggle" role="group" aria-label="Quick Theme Switcher" id="header-theme-toggle">
+            <button type="button" class="theme-chip active" data-theme-pick="glass">Glass</button>
+            <button type="button" class="theme-chip" data-theme-pick="night">Night</button>
+            <button type="button" class="theme-chip" data-theme-pick="calm">Calm</button>
+          </div>
+
+          <button type="button" class="icon-btn mobile-settings-btn" id="mobile-settings-btn" aria-label="Open Settings" title="Settings">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dismissible iOS Safari Add-to-Home-Screen Tip (non-standalone iOS Safari only) -->
+      <div class="ios-pwa-tip" id="ios-pwa-tip" hidden role="status">
+        <div class="ios-pwa-tip-text">
+          <span aria-hidden="true">📲</span>
+          <span><strong>Tip for iOS Safari:</strong> Tap <strong>Share → Add to Home Screen</strong> for full-screen mode and safer persistent local storage.</span>
+        </div>
+        <button type="button" class="ios-pwa-tip-dismiss" id="ios-pwa-tip-dismiss" aria-label="Dismiss Home Screen tip">×</button>
+      </div>
+
+      <!-- ==================================================================
+           VIEW 1: HOME (Bento Dashboard — All Option A Modules)
+           ================================================================== -->
+      <section class="view-panel active" id="view-home" aria-label="Home Dashboard">
+        <!-- Slim 1-Tap Quick Status Strip (Body Stats, Devices, Saved Favorites) -->
+        <div class="home-quick-strip" id="home-quick-strip"></div>
+
+        <div class="bento-grid">
+          <!-- Row 1: Today's Workout + Readiness -->
+          <article class="card span-7" id="card-today-workout"></article>
+          <article class="card span-5" id="card-readiness"></article>
+
+          <!-- Row 2: Daily Checklist + Protein & Macros + Muscle Recovery -->
+          <article class="card span-4" id="card-checklist"></article>
+          <article class="card span-4" id="card-macros"></article>
+          <article class="card span-4 ipad-span-2" id="card-muscle-recovery"></article>
+
+          <!-- Row 3: Full-Width Yearly Consistency 12-Month Heatmap -->
+          <article class="card span-12" id="card-consistency"></article>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           VIEW 2: WORKOUTS (YouTube Curated Library + Treadmill + Youth 3D & Split Mixer)
+           ================================================================== -->
+      <section class="view-panel" id="view-workouts" aria-label="Workouts Library"></section>
+
+      <!-- ==================================================================
+           VIEW 3: RECOVERY (Expanded Muscle Map + 72h Load + Mobility Videos)
+           ================================================================== -->
+      <section class="view-panel" id="view-recovery" aria-label="Recovery Center"></section>
+
+      <!-- ==================================================================
+           VIEW 4: LOG (Session Logger + Strength Sets/Reps/Weight PR Tracker + History)
+           ================================================================== -->
+      <section class="view-panel" id="view-log" aria-label="Session and PR Log"></section>
+
+      <!-- ==================================================================
+           VIEW 5: PLAN (Weekly Schedule + Split Mixer + Macro & Goal Targets)
+           ================================================================== -->
+      <section class="view-panel" id="view-plan" aria-label="Training Plan"></section>
+
+      <!-- ==================================================================
+           VIEW 6: SETTINGS (3-Theme Picker + Seasonal Override + Local Profiles + Backup/Restore)
+           ================================================================== -->
+      <section class="view-panel" id="view-settings" aria-label="Settings"></section>
+    </main>
+  </div>
+
+  <!-- Fixed Bottom Tab Bar (iPhone Portrait — respects env(safe-area-inset-bottom)) -->
+  <nav class="bottom-nav" id="bottom-nav" aria-label="Mobile Navigation">
+    <div class="bottom-nav-inner">
+      <button class="bottom-tab active" data-view="home" aria-label="Home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+        <span>Home</span>
+      </button>
+      <button class="bottom-tab" data-view="workouts" aria-label="Workouts">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <span>Workouts</span>
+      </button>
+      <button class="bottom-tab" data-view="recovery" aria-label="Recovery">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-9.2-9.2C1.2 8.2 3.4 4.5 7 4.5c2.1 0 3.7 1.1 5 2.7 1.3-1.6 2.9-2.7 5-2.7 3.6 0 5.8 3.7 4.2 7.3C19 16.5 12 21 12 21z"/></svg>
+        <span>Recovery</span>
+      </button>
+      <button class="bottom-tab" data-view="log" aria-label="Log">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>
+        <span>Log</span>
+      </button>
+      <button class="bottom-tab" data-view="plan" aria-label="Plan">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+        <span>Plan</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 1-Step First-Load Onboarding / Add Local Profile Modal -->
+  <div class="modal-backdrop" id="onboarding-modal" hidden role="dialog" aria-modal="true" aria-labelledby="onboarding-heading">
+    <div class="modal-sheet">
+      <div>
+        <div class="card-eyebrow" id="onboarding-eyebrow">PULSE STUDIO · 1-STEP SETUP</div>
+        <h2 class="card-title" id="onboarding-heading" style="font-size: 22px; margin-top: 4px;">Welcome to Athlete OS</h2>
+        <p class="card-sub" id="onboarding-sub">Choose your training mode and look. Your setup saves directly on this device.</p>
+      </div>
+
+      <!-- Mode Picker: Adult vs Youth -->
+      <div class="field-group">
+        <span class="field-label">Profile Mode</span>
+        <div class="mode-picker-grid" id="ob-mode-group">
+          <button type="button" class="mode-card active" data-ob-mode="adult">
+            <span class="mode-card-title">Adult</span>
+            <span class="mode-card-desc">Inline YouTube strength &amp; coached treadmill runs up front; 3D form guide on tap.</span>
+          </button>
+          <button type="button" class="mode-card" data-ob-mode="youth">
+            <span class="mode-card-title">Youth</span>
+            <span class="mode-card-desc">3D-first biomechanical form guide + Workout Split Mixer + athletic bodyweight drills.</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Optional Local-Only Display Name -->
+      <div class="field-group">
+        <label class="field-label" for="ob-name-input">Display Name <span style="font-weight: 500; opacity: 0.8;">(Optional · local only)</span></label>
+        <input type="text" id="ob-name-input" class="text-input" maxlength="28" autocomplete="off" placeholder="Optional — stored only on this device">
+      </div>
+
+      <!-- Coach Presentation Preference -->
+      <div class="field-group">
+        <span class="field-label">Coach Presentation Preference</span>
+        <div class="pill-row" id="ob-coach-group">
+          <button type="button" class="pill-btn active" data-ob-coach="mix">Mix</button>
+          <button type="button" class="pill-btn" data-ob-coach="female">Female</button>
+          <button type="button" class="pill-btn" data-ob-coach="male">Male</button>
+        </div>
+      </div>
+
+      <!-- Theme Selection (Live Previews!) -->
+      <div class="field-group">
+        <span class="field-label">Theme</span>
+        <div class="skin-grid" id="ob-theme-group">
+          <button type="button" class="skin-card active" data-ob-theme="glass">
+            <div class="skin-preview glass"></div>
+            <div>
+              <div class="skin-name">Glass</div>
+              <div class="skin-desc">Frosted &amp; seasonal</div>
+            </div>
+          </button>
+          <button type="button" class="skin-card" data-ob-theme="night">
+            <div class="skin-preview night"></div>
+            <div>
+              <div class="skin-name">Night / Dark</div>
+              <div class="skin-desc">OLED cyan &amp; lime</div>
+            </div>
+          </button>
+          <button type="button" class="skin-card" data-ob-theme="calm">
+            <div class="skin-preview calm"></div>
+            <div>
+              <div class="skin-name">Calm</div>
+              <div class="skin-desc">Cream &amp; sage</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Required Muted Local-Only Storage & Backup Notice -->
+      <div class="privacy-notice">
+        Private by design: Your profile, logs, and favorites are stored only on this device (no account or cloud sync). Clearing browser data will erase them — use Export Backup in Settings to save a copy.
+      </div>
+
+      <div style="display: flex; gap: 10px;">
+        <button type="button" class="btn-secondary tall" id="ob-cancel-btn" hidden style="min-width: 112px;">Cancel</button>
+        <button type="button" class="btn-primary" id="ob-submit-btn">Start Training</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plain-English "How PULSE STUDIO Works" Guide Modal -->
+  <div class="modal-backdrop" id="guide-modal" hidden role="dialog" aria-modal="true" aria-labelledby="guide-heading">
+    <div class="modal-sheet guide-sheet">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+        <div>
+          <div class="card-eyebrow">PLAIN-ENGLISH GUIDE</div>
+          <h2 class="card-title" id="guide-heading" style="font-size:21px;margin-top:4px;">How PULSE STUDIO Works</h2>
+        </div>
+        <button type="button" class="icon-btn" id="guide-close-btn" aria-label="Close guide">×</button>
+      </div>
+      <div id="guide-modal-body"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button type="button" class="btn-secondary tall" id="guide-go-devices-btn" style="flex:1;">Open Devices &amp; Health</button>
+        <button type="button" class="btn-primary" id="guide-done-btn" style="flex:1;">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global 1-Tap Undo Toast -->
+  <div class="undo-toast" id="undo-toast" hidden role="status" aria-live="polite">
+    <span id="undo-message">Action completed</span>
+    <button type="button" class="undo-btn" id="undo-action-btn">Undo</button>
+  </div>
+
+  <script src="./js/data.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/bodymap.js"></script>
+  <script src="./js/diagram3d.js"></script>
+  <script src="./js/devices.js"></script>
+  <script src="./js/guide.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
