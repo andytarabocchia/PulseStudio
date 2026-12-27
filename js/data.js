@@ -643,7 +643,21 @@
         "Set feet shoulder-width; keep heels planted flat on the floor.",
         "Sit hips back and down while tracking knees over middle toes.",
         "Keep chest proud and drive smoothly through mid-foot to stand."
-      ]
+      ],
+      model3d: {
+        clipId: "bodyweight-squat",
+        muscles: [
+          { name: "Quads", share: 1.0 },
+          { name: "Glutes", share: 0.85 },
+          { name: "Adductors", share: 0.5 },
+          { name: "Hamstrings", share: 0.35 }
+        ],
+        mistakes: [
+          { id: "knees", label: "Knees cave in", region: "knees" },
+          { id: "heels", label: "Heels come off the floor", region: "feet" },
+          { id: "back", label: "Back rounds", region: "back" }
+        ]
+      }
     },
     {
       id: "lunge",
@@ -656,7 +670,22 @@
         "Step straight back onto the ball of your back foot.",
         "Lower your back knee softly toward the floor with a steady front shin.",
         "Push through your front heel to stand tall with balance."
-      ]
+      ],
+      model3d: {
+        clipId: "bodyweight-reverse-lunge",
+        muscles: [
+          { name: "Quads", share: 1.0 },
+          { name: "Glutes", share: 0.9 },
+          { name: "Hamstrings", share: 0.45 },
+          { name: "Adductors", share: 0.4 },
+          { name: "Calves", share: 0.3 }
+        ],
+        mistakes: [
+          { id: "knees", label: "Knees cave in", region: "knees" },
+          { id: "lean", label: "Torso tips over the front leg", region: "torso" },
+          { id: "half", label: "Back knee stays too high", region: "knees" }
+        ]
+      }
     },
     {
       id: "bridge",
@@ -669,7 +698,21 @@
         "Plant heels hip-width apart with ribs tucked softly down.",
         "Squeeze glutes to lift hips until shoulders, hips, and knees line up.",
         "Pause 1 second at top without overarching your lower back."
-      ]
+      ],
+      model3d: {
+        clipId: "glute-bridge",
+        muscles: [
+          { name: "Glutes", share: 1.0 },
+          { name: "Hamstrings", share: 0.7 },
+          { name: "Quads", share: 0.3 },
+          { name: "Core", share: 0.3 }
+        ],
+        mistakes: [
+          { id: "half", label: "Hips stop too low", region: "hips" },
+          { id: "arch", label: "Lower back arches", region: "back" },
+          { id: "tempo", label: "Rushing the reps", region: "torso" }
+        ]
+      }
     },
     {
       id: "skater",
@@ -682,7 +725,23 @@
         "Push sideways off your standing foot in an athletic stance.",
         "Land quietly on one foot with knee tracking over your toes.",
         "Hold balance for 1 full second before bounding back."
-      ]
+      ],
+      model3d: {
+        clipId: "skater-bound",
+        muscles: [
+          { name: "Glutes", share: 1.0 },
+          { name: "Abductors", share: 0.9 },
+          { name: "Quads", share: 0.8 },
+          { name: "Adductors", share: 0.6 },
+          { name: "Calves", share: 0.6 },
+          { name: "Hamstrings", share: 0.4 }
+        ],
+        mistakes: [
+          { id: "knees", label: "Knees cave in", region: "knees" },
+          { id: "stiff", label: "Landing on stiff legs", region: "knees" },
+          { id: "lean", label: "Chest falls forward", region: "torso" }
+        ]
+      }
     },
     {
       id: "pushup",
@@ -695,7 +754,21 @@
         "Place hands just outside shoulder width; brace your core.",
         "Lower chest smoothly with elbows angled halfway toward your sides.",
         "Press the floor away evenly without letting your hips sag."
-      ]
+      ],
+      model3d: {
+        clipId: "push-up",
+        muscles: [
+          { name: "Chest", share: 1.0 },
+          { name: "Triceps", share: 0.8 },
+          { name: "Front Delts", share: 0.7 },
+          { name: "Core", share: 0.4 }
+        ],
+        mistakes: [
+          { id: "sag", label: "Hips sag", region: "hips" },
+          { id: "pike", label: "Hips are too high", region: "hips" },
+          { id: "half", label: "Only half of the way down", region: "elbows" }
+        ]
+      }
     },
     {
       id: "row",
@@ -708,7 +781,23 @@
         "Soften knees and hinge hips back while keeping a flat back.",
         "Pull elbows back toward hips, squeezing shoulder blades together.",
         "Lower slowly for 2 full seconds on every rep."
-      ]
+      ],
+      model3d: {
+        clipId: "dumbbell-row-bilateral",
+        muscles: [
+          { name: "Upper Back", share: 1.0 },
+          { name: "Lats", share: 0.9 },
+          { name: "Rear Delts", share: 0.6 },
+          { name: "Biceps", share: 0.6 },
+          { name: "Traps", share: 0.5 },
+          { name: "Lower Back", share: 0.4 }
+        ],
+        mistakes: [
+          { id: "back", label: "Back rounds", region: "back" },
+          { id: "swing", label: "Body jerks up", region: "back" },
+          { id: "half", label: "Elbows stop too early", region: "elbows" }
+        ]
+      }
     },
     {
       id: "press",
@@ -721,7 +810,21 @@
         "Start at shoulder height with wrists stacked directly over elbows.",
         "Press straight overhead until arms frame your ears without leaning back.",
         "Tighten your abs to protect your lower back."
-      ]
+      ],
+      model3d: {
+        clipId: "standing-dumbbell-overhead-press",
+        muscles: [
+          { name: "Front Delts", share: 1.0 },
+          { name: "Side Delts", share: 0.7 },
+          { name: "Triceps", share: 0.7 },
+          { name: "Traps", share: 0.3 }
+        ],
+        mistakes: [
+          { id: "arch", label: "Lower back arches", region: "back" },
+          { id: "half", label: "Arms stop short", region: "elbows" },
+          { id: "front", label: "Weight drifts forward", region: "arms" }
+        ]
+      }
     },
     {
       id: "plank",
@@ -734,7 +837,21 @@
         "Place elbows right under shoulders and press forearms into the floor.",
         "Gently squeeze legs and glutes so your body stays in one straight line.",
         "Take calm, steady breaths throughout the hold."
-      ]
+      ],
+      model3d: {
+        clipId: "front-plank-on-elbows",
+        muscles: [
+          { name: "Core", share: 1.0 },
+          { name: "Front Delts", share: 0.4 },
+          { name: "Glutes", share: 0.3 },
+          { name: "Quads", share: 0.3 }
+        ],
+        mistakes: [
+          { id: "sag", label: "Hips sag", region: "hips" },
+          { id: "pike", label: "Hips are too high", region: "hips" },
+          { id: "neck", label: "Head drops forward", region: "neck" }
+        ]
+      }
     }
   ];
 
@@ -846,11 +963,75 @@
     return swapOrder ? upper.concat(legs) : legs.concat(upper);
   }
 
+  const FOCUS_CHIPS = [
+    { id: "auto",     label: "Auto",         short: "Auto" },
+    { id: "upper",    label: "Upper",        short: "Upper" },
+    { id: "legs",     label: "Legs",         short: "Legs" },
+    { id: "full",     label: "Full Body",    short: "Full" },
+    { id: "core",     label: "Core",         short: "Core" },
+    { id: "cardio",   label: "Run / Cardio", short: "Run" },
+    { id: "recovery", label: "Recovery",     short: "Recover" }
+  ];
+
+  const WEEK_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+  function getFocusMeta(focusId) {
+    return FOCUS_CHIPS.find((f) => f.id === focusId) || FOCUS_CHIPS[3];
+  }
+
+  function getWorkoutsForFocus(focusId, mode, coachPref, customVideos) {
+    const all = getAllWorkouts(customVideos);
+    const pref = coachPref || "mix";
+    const isYouth = mode === "youth";
+    const focus = focusId || "full";
+
+    const matchesFocus = (w) => {
+      const text = `${w.title} ${(w.tags || []).join(" ")} ${w.cues || ""}`.toLowerCase();
+      const mus = new Set(w.muscles || []);
+      if (focus === "recovery") return w.category === "mobility";
+      if (focus === "cardio") return w.category === "treadmill" || (isYouth && w.category === "youth");
+      if (focus === "upper") return w.category === "strength" && (/upper/.test(text) || (mus.has("chest") && !mus.has("quads")));
+      if (focus === "legs") return w.category === "strength" && (/lower|leg/.test(text) || (mus.has("quads") && !mus.has("chest")));
+      if (focus === "core") return mus.has("core") && (w.category === "strength" || w.category === "youth");
+      return w.category === "strength" || (isYouth && w.category === "youth");
+    };
+
+    let list = all.filter(matchesFocus);
+    if (!list.length) list = all.filter((w) => (focus === "recovery" ? w.category === "mobility" : w.category !== "mobility"));
+
+    return list.slice().sort((a, b) => {
+      if (isYouth) {
+        if (a.category === "youth" && b.category !== "youth") return -1;
+        if (b.category === "youth" && a.category !== "youth") return 1;
+      }
+      if (a.trustedTop10 && !b.trustedTop10) return -1;
+      if (b.trustedTop10 && !a.trustedTop10) return 1;
+      if (pref !== "mix") {
+        if (a.coach === pref && b.coach !== pref) return -1;
+        if (b.coach === pref && a.coach !== pref) return 1;
+      }
+      return 0;
+    });
+  }
+
+  function get3DPlaylistForFocus(focusId, splitMixer, isYouth) {
+    const byId = (id) => getExerciseById(id);
+    if (focusId === "upper") return ["pushup", "row", "press", "plank"].map(byId);
+    if (focusId === "legs") return ["squat", "lunge", "bridge", "skater"].map(byId);
+    if (focusId === "core") return ["plank", "bridge", "pushup", "squat"].map(byId);
+    if (focusId === "cardio") return ["skater", "squat", "lunge", "plank"].map(byId);
+    if (focusId === "recovery") return ["bridge", "plank", "lunge"].map(byId);
+    if (isYouth && splitMixer) return buildSplitQueue(splitMixer.mode, splitMixer.swapOrder);
+    return ["squat", "pushup", "lunge", "row", "press", "plank"].map(byId);
+  }
+
   global.PulseData = {
     TOP_10_CHANNELS,
     MUSCLES,
     WORKOUTS,
     EXERCISES_3D,
+    FOCUS_CHIPS,
+    WEEK_DAYS,
     DEFAULT_CHECKLIST,
     DEFAULT_PLAN_ADULT,
     DEFAULT_PLAN_YOUTH,
@@ -862,6 +1043,9 @@
     getWorkoutById,
     getExerciseById,
     getDefaultWorkoutForProfile,
-    buildSplitQueue
+    buildSplitQueue,
+    getFocusMeta,
+    getWorkoutsForFocus,
+    get3DPlaylistForFocus
   };
 })(window);

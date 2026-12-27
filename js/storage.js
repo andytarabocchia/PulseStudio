@@ -99,6 +99,18 @@
     localStorage.setItem(META_KEY, JSON.stringify(meta));
   }
 
+  function createDefaultCustomWeeklyPlan(mode) {
+    const isYouth = mode === "youth";
+    const schedule = isYouth
+      ? { Mon: "legs", Tue: "cardio", Wed: "upper", Thu: "recovery", Fri: "full", Sat: "cardio", Sun: "recovery" }
+      : { Mon: "full", Tue: "cardio", Wed: "upper", Thu: "recovery", Fri: "legs", Sat: "cardio", Sun: "recovery" };
+    const out = {};
+    Object.keys(schedule).forEach((day) => {
+      out[day] = { focus: schedule[day], items: [] };
+    });
+    return out;
+  }
+
   function createDefaultProfileData(mode, coachPref, theme) {
     const isYouth = mode === "youth";
     const defaultWorkout = global.PulseData.getDefaultWorkoutForProfile(mode, coachPref);
@@ -107,6 +119,12 @@
       theme: theme || "glass",
       seasonOverride: "auto",
       lowPowerGlass: false,
+      workoutMode: isYouth ? "3d" : "youtube", // "youtube" | "3d" | "plan"
+      focusOverride: "auto",                   // "auto" | "upper" | "legs" | "full" | "core" | "cardio" | "recovery"
+      swapIndex: 0,
+      repeatWeeklyPlan: true,
+      customWeeklyPlan: createDefaultCustomWeeklyPlan(mode),
+      savedTemplates: [],
       selectedWorkoutId: defaultWorkout ? defaultWorkout.id : "tm-hiit-20",
       favorites: defaultWorkout ? [defaultWorkout.id] : [],
       customVideos: [],
@@ -165,9 +183,28 @@
     const base = createDefaultProfileData(fallbackMode || "adult", fallbackCoach || "mix", "glass");
     if (!parsed) return base;
 
+    const mergedCustomWeek = createDefaultCustomWeeklyPlan(fallbackMode || "adult");
+    if (parsed.customWeeklyPlan && typeof parsed.customWeeklyPlan === "object") {
+      Object.keys(mergedCustomWeek).forEach((day) => {
+        const entry = parsed.customWeeklyPlan[day];
+        if (entry && typeof entry === "object") {
+          mergedCustomWeek[day] = {
+            focus: typeof entry.focus === "string" ? entry.focus : mergedCustomWeek[day].focus,
+            items: Array.isArray(entry.items) ? entry.items : []
+          };
+        }
+      });
+    }
+
     return {
       ...base,
       ...parsed,
+      workoutMode: ["youtube", "3d", "plan"].includes(parsed.workoutMode) ? parsed.workoutMode : base.workoutMode,
+      focusOverride: typeof parsed.focusOverride === "string" ? parsed.focusOverride : "auto",
+      swapIndex: Number.isFinite(Number(parsed.swapIndex)) ? Number(parsed.swapIndex) : 0,
+      repeatWeeklyPlan: typeof parsed.repeatWeeklyPlan === "boolean" ? parsed.repeatWeeklyPlan : true,
+      customWeeklyPlan: mergedCustomWeek,
+      savedTemplates: Array.isArray(parsed.savedTemplates) ? parsed.savedTemplates : [],
       bodyStats: {
         ...base.bodyStats,
         ...(parsed.bodyStats || {}),

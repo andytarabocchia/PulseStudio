@@ -1,7 +1,7 @@
 /* ==========================================================================
-   PULSE STUDIO — Zero-Dependency Interactive 3D Biomechanical Diagram Engine
-   Renders a 3D perspective articulated athlete model on HTML5 Canvas with
-   touch/pointer 360° orbit, camera presets, slow-mo playback & 8 movements.
+   PULSE STUDIO — Interactive 3D Form Guide & Instant Fallback Engine
+   Lazy-loads the WebGL 3D runtime ONLY when opened; automatically falls back
+   to BiomechViewer if WebGL is missing, reduced-motion is on, or offline.
    ========================================================================== */
 
 (function (global) {
@@ -30,11 +30,54 @@
   function lerp(a, b, t) { return a + (b - a) * t; }
   function smooth01(phase) { return 0.5 - 0.5 * Math.cos(phase * Math.PI * 2); }
 
-  function computePose(exerciseId, phase) {
-    const p = smooth01(phase); // 0 -> 1 -> 0 smooth rep cycle
-    const alt = Math.sin(phase * Math.PI * 2); // -1 .. +1 alternating
+  function prefersReducedMotion() {
+    try {
+      return Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    } catch (_) {
+      return false;
+    }
+  }
 
-    // Neutral standing athletic skeleton in meters (y up, 0 = floor)
+  function isTouchScrollViewport() {
+    try {
+      return Boolean(
+        window.matchMedia &&
+        (window.matchMedia("(max-width: 1199px)").matches || window.matchMedia("(pointer: coarse)").matches)
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function hasWebGL() {
+    try {
+      const test = document.createElement("canvas");
+      const gl = test.getContext("webgl2") || test.getContext("webgl") || test.getContext("experimental-webgl");
+      if (!gl) return false;
+      const lose = gl.getExtension && gl.getExtension("WEBGL_lose_context");
+      if (lose) lose.loseContext();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  let runtimeModulePromise = null;
+  function loadRuntimeModule() {
+    if (!runtimeModulePromise) {
+      const url = new URL("./js/player3d/runtime.js", document.baseURI).href;
+      runtimeModulePromise = import(url).catch((err) => {
+        runtimeModulePromise = null;
+        throw err;
+      });
+    }
+    return runtimeModulePromise;
+  }
+
+  function computePose(exerciseId, phase) {
+    const p = smooth01(phase);
+    const alt = Math.sin(phase * Math.PI * 2);
+
     const j = {
       head:      [0, 1.68, 0],
       neck:      [0, 1.48, 0],
@@ -74,7 +117,6 @@
       j.head   = [0, 1.68 - drop * 0.86, hipBack * 0.15 + leanZ + 0.04];
       j.lShoulder = [-0.20, 1.44 - drop * 0.88, leanZ * 0.9];
       j.rShoulder = [ 0.20, 1.44 - drop * 0.88, leanZ * 0.9];
-      // Arms raise forward as counterbalance
       j.lElbow = [-0.22, 1.18 - drop * 0.65 + p * 0.16, 0.10 + p * 0.28];
       j.rElbow = [ 0.22, 1.18 - drop * 0.65 + p * 0.16, 0.10 + p * 0.28];
       j.lWrist = [-0.18, 0.96 - drop * 0.45 + p * 0.36, 0.18 + p * 0.48];
@@ -134,7 +176,6 @@
       j.head   = [shiftX * 0.90, 1.58 - crouch, 0.18];
       j.lShoulder = [shiftX - 0.20, 1.36 - crouch, 0.12];
       j.rShoulder = [shiftX + 0.20, 1.36 - crouch, 0.12];
-      // Stance vs trailing leg
       if (alt >= 0) {
         j.rKnee = [shiftX + 0.12, 0.48 - crouch * 0.4, 0.08];
         j.rAnkle = [shiftX + 0.12, 0.08 + hopY * 0.5, 0.02];
@@ -215,59 +256,93 @@
 
   class BiomechViewer {
     constructor(canvas, opts) {
+      const o = opts || {};
       this.canvas = canvas;
       this.ctx = canvas.getContext("2d");
-      this.exerciseId = (opts && opts.exerciseId) || "squat";
-      this.yaw = 0.62;    // 3/4 isometric default
+      this.exerciseId = o.exerciseId || "squat";
+      this.yaw = 0.62;
       this.pitch = 0.22;
-      this.playing = true;
-      this.slowMo = false;
-      this.phase = 0;
+      this.zoom = 1;
+      this.speed = typeof o.speed === "number" ? o.speed : 0.75;
+      this.playing = typeof o.playing === "boolean" ? o.playing : !prefersReducedMotion();
+      this.phase = this.playing ? 0 : 0.5;
       this.lastTime = 0;
       this.rafId = null;
       this.dragging = false;
+      this.gesture = null;
+      this.startX = 0;
+      this.startY = 0;
       this.lastX = 0;
       this.lastY = 0;
-      this.onReadout = (opts && opts.onReadout) || null;
+      this.onReadout = o.onReadout || null;
       this.destroyed = false;
 
       this._bindPointer();
       this._observeResize();
       this.resize();
+      this.draw();
       this._loop = this._loop.bind(this);
       this.rafId = requestAnimationFrame(this._loop);
     }
 
+    _syncTouchAction() {
+      if (this.canvas) {
+        this.canvas.style.touchAction = isTouchScrollViewport() ? "pan-y" : "none";
+      }
+    }
+
     _bindPointer() {
       const el = this.canvas;
+      this._syncTouchAction();
+      this._onResizeTouch = () => this._syncTouchAction();
       this._onDown = (e) => {
         this.dragging = true;
-        this.lastX = e.clientX;
-        this.lastY = e.clientY;
-        if (el.setPointerCapture) {
+        this.gesture = e.pointerType === "touch" && isTouchScrollViewport() ? null : "orbit";
+        this.startX = this.lastX = e.clientX;
+        this.startY = this.lastY = e.clientY;
+        if (this.gesture === "orbit" && el.setPointerCapture) {
           try { el.setPointerCapture(e.pointerId); } catch (_) {}
         }
       };
       this._onMove = (e) => {
         if (!this.dragging) return;
+        if (this.gesture === null) {
+          const adx = Math.abs(e.clientX - this.startX);
+          const ady = Math.abs(e.clientY - this.startY);
+          if (adx > 6 || ady > 6) {
+            this.gesture = ady > adx * 1.1 ? "scroll" : "orbit";
+            if (this.gesture === "orbit" && el.setPointerCapture) {
+              try { el.setPointerCapture(e.pointerId); } catch (_) {}
+            }
+          }
+        }
+        if (this.gesture !== "orbit") return;
         const dx = e.clientX - this.lastX;
         const dy = e.clientY - this.lastY;
         this.lastX = e.clientX;
         this.lastY = e.clientY;
         this.yaw += dx * 0.011;
         this.pitch = Math.max(-0.22, Math.min(0.85, this.pitch + dy * 0.008));
+        this.draw();
       };
-      this._onUp = () => { this.dragging = false; };
+      this._onUp = () => {
+        this.dragging = false;
+        this.gesture = null;
+      };
 
       el.addEventListener("pointerdown", this._onDown);
       el.addEventListener("pointermove", this._onMove);
       el.addEventListener("pointerup", this._onUp);
       el.addEventListener("pointercancel", this._onUp);
+      window.addEventListener("resize", this._onResizeTouch);
     }
 
     _observeResize() {
       if (typeof ResizeObserver !== "undefined") {
-        this._ro = new ResizeObserver(() => this.resize());
+        this._ro = new ResizeObserver(() => {
+          this.resize();
+          this.draw();
+        });
         this._ro.observe(this.canvas.parentElement || this.canvas);
       }
     }
@@ -289,22 +364,45 @@
 
     setExercise(id) {
       this.exerciseId = id;
+      this.draw();
     }
 
     setCamera(preset) {
       if (preset === "front") { this.yaw = 0.04; this.pitch = 0.14; }
       else if (preset === "side") { this.yaw = Math.PI / 2 - 0.06; this.pitch = 0.14; }
       else { this.yaw = 0.62; this.pitch = 0.22; }
+      this.draw();
+    }
+
+    zoomBy(dir) {
+      const factor = dir === "in" ? 1.15 : 0.87;
+      this.zoom = Math.max(0.75, Math.min(1.45, this.zoom * factor));
+      this.draw();
+    }
+
+    resetView() {
+      this.zoom = 1;
+      this.setCamera("iso");
+    }
+
+    setSpeed(s) {
+      this.speed = typeof s === "number" ? s : 0.75;
     }
 
     togglePlay() {
       this.playing = !this.playing;
+      if (this.playing) this.lastTime = 0;
       return this.playing;
     }
 
-    toggleSlowMo() {
-      this.slowMo = !this.slowMo;
-      return this.slowMo;
+    setPlaying(playing) {
+      this.playing = Boolean(playing);
+      if (this.playing) this.lastTime = 0;
+      this.draw();
+    }
+
+    refreshTheme() {
+      this.draw();
     }
 
     destroy() {
@@ -317,10 +415,10 @@
         this.canvas.removeEventListener("pointerup", this._onUp);
         this.canvas.removeEventListener("pointercancel", this._onUp);
       }
+      window.removeEventListener("resize", this._onResizeTouch);
     }
 
     project(pt, cx, cy, scale) {
-      // Center vertical around y=0.88
       const x0 = pt[0];
       const y0 = pt[1] - 0.85;
       const z0 = pt[2];
@@ -350,17 +448,19 @@
       this.lastTime = ts;
 
       if (this.playing) {
-        const speed = this.slowMo ? 0.18 : 0.40;
-        this.phase = (this.phase + dt * speed) % 1;
+        this.phase = (this.phase + dt * (0.40 * this.speed)) % 1;
+        this.draw();
       }
 
-      this.draw();
       this.rafId = requestAnimationFrame(this._loop);
     }
 
     draw() {
       const ctx = this.ctx;
       if (!ctx || !this.w) return;
+
+      const theme = document.documentElement.getAttribute("data-theme") || "glass";
+      const isCalm = theme === "calm";
 
       ctx.save();
       ctx.scale(this.dpr, this.dpr);
@@ -372,10 +472,10 @@
 
       const cx = this.w * 0.5;
       const cy = this.h * 0.53;
-      const scale = Math.min(this.w, this.h) * 0.44;
+      const scale = Math.min(this.w, this.h) * 0.44 * this.zoom;
 
       // 1. Perspective Floor Grid
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.10)";
+      ctx.strokeStyle = isCalm ? "rgba(28, 34, 31, 0.14)" : "rgba(255, 255, 255, 0.10)";
       ctx.lineWidth = 1;
       for (let g = -1.0; g <= 1.01; g += 0.333) {
         const a = this.project([g, 0, -1.0], cx, cy, scale);
@@ -394,20 +494,18 @@
       const exInfo = global.PulseData.getExerciseById(this.exerciseId);
       const activeMuscles = new Set(exInfo ? exInfo.muscles : []);
 
-      // Soft ground shadow under pelvis
+      // Ground shadow
       const sh = this.project([joints.pelvis[0], 0.005, joints.pelvis[2]], cx, cy, scale);
-      ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
+      ctx.fillStyle = isCalm ? "rgba(28, 34, 31, 0.16)" : "rgba(0, 0, 0, 0.32)";
       ctx.beginPath();
       ctx.ellipse(sh.x, sh.y, 34 * sh.persp, 11 * sh.persp, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Project all joints
       const proj = {};
       Object.keys(joints).forEach((k) => {
         proj[k] = this.project(joints[k], cx, cy, scale);
       });
 
-      // Depth-sort limbs back-to-front (painter's algorithm)
       const sortedLimbs = LIMBS.map(([a, b, radius, muscle]) => ({
         a: proj[a],
         b: proj[b],
@@ -416,50 +514,44 @@
         depth: (proj[a].z + proj[b].z) * 0.5
       })).sort((u, v) => u.depth - v.depth);
 
-      // Draw volumetric capsules
       sortedLimbs.forEach((seg) => {
         const isActive = activeMuscles.has(seg.muscle);
-        const w = seg.radius * ((seg.a.persp + seg.b.persp) * 0.5);
+        const w = seg.radius * ((seg.a.persp + seg.b.persp) * 0.5) * this.zoom;
 
         ctx.lineCap = "round";
-        // Outer glow for target muscle segments
         if (isActive) {
           ctx.strokeStyle = accent;
-          ctx.globalAlpha = 0.26;
+          ctx.globalAlpha = isCalm ? 0.22 : 0.26;
           ctx.lineWidth = w + 7;
           ctx.beginPath(); ctx.moveTo(seg.a.x, seg.a.y); ctx.lineTo(seg.b.x, seg.b.y); ctx.stroke();
           ctx.globalAlpha = 1;
         }
 
-        // Capsule body
-        ctx.strokeStyle = isActive ? accent : "rgba(218, 232, 248, 0.78)";
+        ctx.strokeStyle = isActive ? accent : (isCalm ? "rgba(44, 54, 49, 0.72)" : "rgba(218, 232, 248, 0.78)");
         ctx.lineWidth = w;
         ctx.beginPath(); ctx.moveTo(seg.a.x, seg.a.y); ctx.lineTo(seg.b.x, seg.b.y); ctx.stroke();
 
-        // Inner highlight ridge
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.32)";
+        ctx.strokeStyle = isCalm ? "rgba(255, 255, 255, 0.35)" : "rgba(255, 255, 255, 0.32)";
         ctx.lineWidth = Math.max(1.5, w * 0.22);
         ctx.beginPath(); ctx.moveTo(seg.a.x, seg.a.y); ctx.lineTo(seg.b.x, seg.b.y); ctx.stroke();
       });
 
-      // Head sphere
       const hd = proj.head;
-      const headR = 13.5 * hd.persp;
+      const headR = 13.5 * hd.persp * this.zoom;
       const grad = ctx.createRadialGradient(hd.x - headR * 0.3, hd.y - headR * 0.3, 2, hd.x, hd.y, headR);
       grad.addColorStop(0, "#FFFFFF");
       grad.addColorStop(0.55, accent2);
-      grad.addColorStop(1, "rgba(24, 42, 68, 0.92)");
+      grad.addColorStop(1, isCalm ? "rgba(40, 56, 48, 0.90)" : "rgba(24, 42, 68, 0.92)");
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.arc(hd.x, hd.y, headR, 0, Math.PI * 2);
       ctx.fill();
 
-      // Articulated Joint Nodes
       ["lShoulder", "rShoulder", "lElbow", "rElbow", "pelvis", "lKnee", "rKnee", "lAnkle", "rAnkle"].forEach((k) => {
         const pt = proj[k];
-        ctx.fillStyle = "#FFFFFF";
+        ctx.fillStyle = isCalm ? "#1C221F" : "#FFFFFF";
         ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 3.6 * pt.persp, 0, Math.PI * 2);
+        ctx.arc(pt.x, pt.y, 3.6 * pt.persp * this.zoom, 0, Math.PI * 2);
         ctx.fill();
       });
 
@@ -467,7 +559,242 @@
     }
   }
 
+  class FormGuideController {
+    constructor(canvas, opts) {
+      this.canvas = canvas;
+      this.opts = opts || {};
+      this.exerciseId = this.opts.exerciseId || "squat";
+      this.sex = this.opts.sex === "female" ? "female" : "male";
+      this.speed = typeof this.opts.speed === "number" ? this.opts.speed : 0.75;
+      this.playing = this.opts.playing !== false;
+      this.compare = this.opts.compare === "mistake" ? "mistake" : "good";
+      this.mistakeIdx = Number(this.opts.mistakeIdx) || 0;
+      this.muscleIdx = Number(this.opts.muscleIdx) || 0;
+      this.engine = "loading";
+      this.fallbackReason = "";
+      this.modelCtrl = null;
+      this.fallback = null;
+      this._disposed = false;
+      this._opSeq = 0;
+      this._onContextLost = null;
+
+      this._init();
+    }
+
+    _notify() {
+      this.opts.onStateChange?.({
+        engine: this.engine,
+        reason: this.fallbackReason
+      });
+    }
+
+    _getExercise() {
+      return global.PulseData.getExerciseById(this.exerciseId);
+    }
+
+    _init() {
+      const ex = this._getExercise();
+      if (prefersReducedMotion()) {
+        this._activateFallback("reduced-motion");
+        return;
+      }
+      if (!hasWebGL()) {
+        this._activateFallback("no-webgl");
+        return;
+      }
+      if (!ex || !ex.model3d || !ex.model3d.clipId) {
+        this._activateFallback("unmapped");
+        return;
+      }
+
+      this.engine = "loading";
+      this.fallbackReason = "";
+      this._notify();
+
+      const seq = ++this._opSeq;
+      loadRuntimeModule()
+        .then((mod) => {
+          if (this._disposed || seq !== this._opSeq) return null;
+          this._onContextLost = (e) => {
+            e.preventDefault();
+            if (!this._disposed) this._activateFallback("webgl-lost");
+          };
+          this.canvas.addEventListener("webglcontextlost", this._onContextLost, { once: true });
+          return mod.mountModel3D(this.canvas, {
+            exercise: ex,
+            sex: this.sex,
+            speed: this.speed,
+            playing: this.playing,
+            compare: this.compare,
+            mistakeIdx: this.mistakeIdx,
+            muscleIdx: this.muscleIdx,
+            onMuscleSelect: (idx) => {
+              this.muscleIdx = idx;
+              this.opts.onMuscleSelect?.(idx);
+            }
+          });
+        })
+        .then((ctrl) => {
+          if (!ctrl) return;
+          if (this._disposed || seq !== this._opSeq) {
+            ctrl.destroy();
+            return;
+          }
+          this.modelCtrl = ctrl;
+          this.engine = "3d";
+          this.fallbackReason = "";
+          this._notify();
+        })
+        .catch(() => {
+          if (this._disposed || seq !== this._opSeq) return;
+          this._activateFallback("offline");
+        });
+    }
+
+    _replaceCanvasFor2D() {
+      const old = this.canvas;
+      if (!old || !old.parentNode) return old;
+      const fresh = document.createElement("canvas");
+      fresh.id = old.id;
+      fresh.className = old.className;
+      const aria = old.getAttribute("aria-label");
+      if (aria) fresh.setAttribute("aria-label", aria);
+      old.replaceWith(fresh);
+      this.canvas = fresh;
+      return fresh;
+    }
+
+    _activateFallback(reason) {
+      if (this._disposed) return;
+      if (this._onContextLost && this.canvas) {
+        this.canvas.removeEventListener("webglcontextlost", this._onContextLost);
+        this._onContextLost = null;
+      }
+      if (this.modelCtrl) {
+        this.modelCtrl.destroy();
+        this.modelCtrl = null;
+      }
+      if (this.fallback) {
+        this.fallback.destroy();
+        this.fallback = null;
+      }
+      // Replace canvas if WebGL was attempted so getContext('2d') never returns null.
+      const targetCanvas = reason === "reduced-motion" || reason === "no-webgl" || reason === "unmapped"
+        ? this.canvas
+        : this._replaceCanvasFor2D();
+
+      this.fallback = new BiomechViewer(targetCanvas, {
+        exerciseId: this.exerciseId,
+        speed: this.speed,
+        playing: reason === "reduced-motion" ? false : this.playing,
+        onReadout: this.opts.onReadout
+      });
+      if (reason === "reduced-motion") {
+        this.playing = false;
+      }
+      this.engine = "fallback";
+      this.fallbackReason = reason;
+      this._notify();
+    }
+
+    setExercise(id) {
+      this.exerciseId = id;
+      this.compare = "good";
+      this.mistakeIdx = 0;
+      this.muscleIdx = 0;
+      const ex = this._getExercise();
+      if (this.modelCtrl && ex && ex.model3d && ex.model3d.clipId) {
+        const seq = ++this._opSeq;
+        this.modelCtrl.loadExercise(ex, {
+          sex: this.sex,
+          speed: this.speed,
+          playing: this.playing,
+          compare: this.compare,
+          mistakeIdx: this.mistakeIdx,
+          muscleIdx: this.muscleIdx
+        }).catch(() => {
+          if (!this._disposed && seq === this._opSeq) this._activateFallback("offline");
+        });
+      } else if (this.fallback) {
+        this.fallback.setExercise(id);
+      }
+    }
+
+    setSex(sex) {
+      this.sex = sex === "female" ? "female" : "male";
+      if (!this.modelCtrl) return;
+      const seq = ++this._opSeq;
+      this.modelCtrl.setSex(this.sex).catch(() => {
+        if (!this._disposed && seq === this._opSeq) this._activateFallback("offline");
+      });
+    }
+
+    setSpeed(s) {
+      this.speed = typeof s === "number" ? s : 0.75;
+      if (this.modelCtrl) this.modelCtrl.setSpeed(this.speed);
+      if (this.fallback) this.fallback.setSpeed(this.speed);
+    }
+
+    togglePlay() {
+      this.playing = !this.playing;
+      if (this.modelCtrl) this.modelCtrl.setPlaying(this.playing);
+      if (this.fallback) this.fallback.setPlaying(this.playing);
+      return this.playing;
+    }
+
+    setFormCompare(compare, mistakeIdx) {
+      this.compare = compare === "mistake" ? "mistake" : "good";
+      if (typeof mistakeIdx === "number") this.mistakeIdx = mistakeIdx;
+      if (this.modelCtrl) this.modelCtrl.setFormCompare(this.compare, this.mistakeIdx);
+    }
+
+    selectMuscle(idx) {
+      this.muscleIdx = Number(idx) || 0;
+      if (this.modelCtrl) this.modelCtrl.selectMuscle(this.muscleIdx);
+    }
+
+    setCamera(preset) {
+      if (this.modelCtrl) this.modelCtrl.setCamera(preset);
+      if (this.fallback) this.fallback.setCamera(preset);
+    }
+
+    zoomBy(dir) {
+      if (this.modelCtrl) this.modelCtrl.zoomBy(dir);
+      if (this.fallback) this.fallback.zoomBy(dir);
+    }
+
+    resetView() {
+      if (this.modelCtrl) this.modelCtrl.resetView();
+      if (this.fallback) this.fallback.resetView();
+    }
+
+    refreshTheme() {
+      if (this.modelCtrl) this.modelCtrl.refreshTheme();
+      if (this.fallback) this.fallback.refreshTheme();
+    }
+
+    destroy() {
+      this._disposed = true;
+      this._opSeq++;
+      if (this._onContextLost && this.canvas) {
+        this.canvas.removeEventListener("webglcontextlost", this._onContextLost);
+        this._onContextLost = null;
+      }
+      if (this.modelCtrl) {
+        this.modelCtrl.destroy();
+        this.modelCtrl = null;
+      }
+      if (this.fallback) {
+        this.fallback.destroy();
+        this.fallback = null;
+      }
+    }
+  }
+
   global.PulseDiagram3D = {
-    BiomechViewer
+    BiomechViewer,
+    FormGuideController,
+    hasWebGL,
+    prefersReducedMotion
   };
 })(window);

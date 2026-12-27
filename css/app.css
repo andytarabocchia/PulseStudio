@@ -1446,14 +1446,31 @@ select:focus-visible,
 .biomech-canvas-wrap {
   position: relative;
   width: 100%;
-  height: 270px;
-  background: radial-gradient(circle at 50% 35%, rgba(94, 242, 214, 0.10), rgba(6, 10, 20, 0.88) 72%);
+  height: 300px;
+  background:
+    radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 60%),
+    linear-gradient(180deg, rgba(10, 18, 34, 0.56) 0%, rgba(6, 12, 24, 0.88) 100%);
   touch-action: none;
   cursor: grab;
+  overflow: hidden;
+}
+
+html[data-theme="glass"][data-low-power="true"] .biomech-canvas-wrap {
+  background:
+    radial-gradient(circle at 50% 34%, rgba(94, 242, 214, 0.14), transparent 60%),
+    linear-gradient(180deg, #101A2C 0%, #09101E 100%);
+}
+
+html[data-theme="night"] .biomech-canvas-wrap {
+  background:
+    radial-gradient(circle at 50% 36%, rgba(34, 229, 216, 0.12), transparent 62%),
+    linear-gradient(180deg, #12161E 0%, #0B0D12 100%);
 }
 
 html[data-theme="calm"] .biomech-canvas-wrap {
-  background: radial-gradient(circle at 50% 35%, rgba(63, 110, 87, 0.12), #212B26 80%);
+  background:
+    radial-gradient(circle at 50% 34%, rgba(63, 110, 87, 0.14), transparent 62%),
+    linear-gradient(180deg, #F6F2EA 0%, #E7E0D3 100%);
 }
 
 .biomech-canvas-wrap:active {
@@ -1466,6 +1483,19 @@ html[data-theme="calm"] .biomech-canvas-wrap {
   display: block;
 }
 
+@media (max-width: 1199px) {
+  .biomech-canvas-wrap,
+  .biomech-canvas {
+    touch-action: pan-y;
+  }
+}
+
+@media (max-width: 767px) {
+  .biomech-canvas-wrap {
+    height: 270px;
+  }
+}
+
 .biomech-hud-top {
   position: absolute;
   top: 10px;
@@ -1476,6 +1506,7 @@ html[data-theme="calm"] .biomech-canvas-wrap {
   align-items: center;
   gap: 8px;
   pointer-events: none;
+  z-index: 2;
 }
 
 .biomech-hud-pill {
@@ -1484,9 +1515,120 @@ html[data-theme="calm"] .biomech-canvas-wrap {
   color: #F4F8FD;
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: var(--radius-pill);
-  padding: 4px 10px;
+  padding: 5px 10px;
   font-size: 11px;
   font-weight: 700;
+  max-width: 62%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.biomech-hud-pill.is-good {
+  border-color: rgba(3, 209, 115, 0.45);
+}
+
+.biomech-hud-pill.is-mistake {
+  background: rgba(120, 20, 18, 0.86);
+  border-color: rgba(255, 90, 82, 0.55);
+  color: #FFF4F3;
+}
+
+html[data-theme="calm"] .biomech-hud-pill {
+  background: rgba(255, 255, 255, 0.88);
+  color: #1C221F;
+  border-color: rgba(28, 34, 31, 0.14);
+}
+
+html[data-theme="calm"] .biomech-hud-pill.is-mistake {
+  background: #BF4F3B;
+  color: #FFFFFF;
+  border-color: #9E3C2A;
+}
+
+.biomech-zoom-group {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.biomech-hud-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(8, 14, 26, 0.72);
+  color: #F4F8FD;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: var(--radius-pill);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.biomech-hud-btn:hover {
+  background: rgba(20, 32, 54, 0.88);
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+.biomech-hud-reset {
+  font-size: 11px;
+  padding: 0 10px;
+}
+
+html[data-theme="calm"] .biomech-hud-btn {
+  background: rgba(255, 255, 255, 0.88);
+  color: #1C221F;
+  border-color: rgba(28, 34, 31, 0.15);
+}
+
+html[data-theme="calm"] .biomech-hud-btn:hover {
+  background: #FFFFFF;
+  border-color: rgba(28, 34, 31, 0.28);
+}
+
+.biomech-hint-bar {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  right: 10px;
+  display: flex;
+  justify-content: flex-start;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.biomech-hint-pill {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(244, 248, 253, 0.76);
+  background: rgba(6, 12, 24, 0.50);
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+}
+
+.biomech-hint-touch {
+  display: none;
+}
+
+@media (max-width: 1199px), (pointer: coarse) {
+  .biomech-hint-desktop {
+    display: none;
+  }
+  .biomech-hint-touch {
+    display: inline;
+  }
+}
+
+html[data-theme="calm"] .biomech-hint-pill {
+  color: rgba(28, 34, 31, 0.76);
+  background: rgba(255, 255, 255, 0.74);
 }
 
 .biomech-controls {
@@ -1496,12 +1638,161 @@ html[data-theme="calm"] .biomech-canvas-wrap {
   gap: 10px;
 }
 
+.biomech-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.biomech-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.biomech-fb-badge {
+  opacity: 0.86;
+}
+
 .biomech-toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   align-items: center;
   justify-content: space-between;
+}
+
+.biomech-playback-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.biomech-play-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.biomech-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  gap: 2px;
+  max-width: 100%;
+}
+
+.biomech-seg-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: var(--radius-pill);
+  padding: 6px 10px;
+  min-height: 32px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.biomech-seg-btn.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.biomech-seg-btn.bad.active {
+  background: #FF4D42;
+  color: #FFFFFF;
+}
+
+html[data-theme="calm"] .biomech-seg-btn.bad.active {
+  background: #BF4F3B;
+  color: #FFFFFF;
+}
+
+.biomech-mistake-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.biomech-mistake-chip {
+  min-height: 34px;
+  padding: 4px 11px;
+  font-size: 12px;
+}
+
+.biomech-mistake-chip.active {
+  background: rgba(255, 77, 66, 0.18);
+  border-color: rgba(255, 77, 66, 0.56);
+  color: var(--text);
+}
+
+html[data-theme="calm"] .biomech-mistake-chip.active {
+  background: rgba(191, 79, 59, 0.14);
+  border-color: #BF4F3B;
+  color: #8A3020;
+}
+
+.biomech-muscle-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.biomech-meta-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.biomech-muscle-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.biomech-muscle-chip,
+.biomech-muscle-tag {
+  appearance: none;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  padding: 4px 10px;
+  min-height: 30px;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+}
+
+.biomech-muscle-chip {
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.biomech-muscle-chip.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.biomech-panel.is-fallback .biomech-seg-compare {
+  display: none;
 }
 
 .cue-list {
@@ -2465,5 +2756,335 @@ html[data-theme="calm"] .biomech-canvas-wrap {
 
   .undo-toast {
     bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+}
+
+/* ==========================================================================
+   OPTION A: SINGLE-CARD HOME + WEEK STRIP + MY PLAN + TOOLS HUB
+   ========================================================================== */
+
+.home-option-a {
+  width: 100%;
+  max-width: 820px;
+  min-width: 0;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.today-main-card {
+  gap: 14px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mode-switch-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+}
+
+.mode-switch-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: var(--radius-pill);
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.mode-switch-btn.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.today-main-card {
+  gap: 14px;
+}
+
+.today-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.today-card-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.today-pick-title {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+.today-cta-row {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+
+.today-cta-row .btn-primary {
+  flex: 1 1 220px;
+}
+
+.today-cta-row .btn-secondary {
+  flex: 0 1 auto;
+  min-width: 138px;
+}
+
+.today-secondary-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.guided-queue-box {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  padding: 12px;
+}
+
+/* 7-Day Slim Week Strip */
+.week-strip-card {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  padding: 10px;
+}
+
+.week-strip-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.week-day-pill {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text);
+  border-radius: var(--radius-md);
+  padding: 8px 4px;
+  min-height: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.week-day-pill.is-today {
+  border-color: var(--accent-border);
+}
+
+.week-day-pill.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.week-day-pill.is-done .week-day-name {
+  color: var(--status-good);
+}
+
+.week-day-name {
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.week-day-focus {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Compact Preferences Drawer */
+.prefs-drawer-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.prefs-trigger {
+  align-self: center;
+  min-height: 40px;
+  padding: 6px 16px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.prefs-drawer-body {
+  gap: 12px;
+}
+
+/* My Plan Builder */
+.repeat-week-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.repeat-week-toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.my-plan-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.plan-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+}
+
+.plan-item-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.plan-item-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.icon-btn-sm {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.icon-btn-sm:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.icon-btn-sm.danger {
+  color: var(--status-danger);
+}
+
+.empty-plan-box {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-strong);
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.plan-builder-add {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.plan-add-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.plan-add-row .select-input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Single Tools Hub */
+.tools-tab-bar {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 14px;
+  scrollbar-width: none;
+}
+
+.tools-tab-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.tools-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.bottom-nav-two {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+@media (max-width: 767px) {
+  .week-strip-grid {
+    gap: 4px;
+  }
+  .week-day-pill {
+    padding: 6px 2px;
+    min-height: 48px;
+  }
+  .week-day-name {
+    font-size: 11px;
+  }
+  .week-day-focus {
+    font-size: 9.5px;
+  }
+  .plan-add-row {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
