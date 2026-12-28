@@ -2853,11 +2853,6 @@ html[data-theme="calm"] .biomech-mistake-chip.active {
   min-width: 138px;
 }
 
-.today-secondary-row {
-  display: flex;
-  justify-content: flex-end;
-}
-
 .guided-queue-box {
   border-radius: var(--radius-md);
   border: 1px solid var(--border);

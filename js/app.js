@@ -25,7 +25,6 @@
     logEffort: 7,           // 4 Easy | 7 Moderate | 9 Hard
     selectedMuscle: "quads",
     playerActive: false,
-    adultShow3D: false,
     youthTab: "3d",         // '3d' | 'video'
     timerRunning: false,
     timerSeconds: 0,
@@ -775,12 +774,8 @@
       el.innerHTML = `
         <div class="card-header">
           <h2 class="card-title">Today's Workout</h2>
-          <button type="button" class="btn-secondary" data-toggle-adult-3d="1" aria-expanded="${ui.adultShow3D ? "true" : "false"}" style="min-height:38px;">
-            ${ui.adultShow3D ? "Hide 3D Form" : "3D Form Guide"}
-          </button>
         </div>
         ${videoSectionHTML}
-        ${ui.adultShow3D ? render3DPanelHTML(true) : ""}
       `;
     }
   }
@@ -1856,12 +1851,6 @@
             <button type="button" class="btn-primary" data-start-session="1">▶ Start (${pick.minutes} min)</button>
             <button type="button" class="btn-secondary tall" data-swap-today="1">↻ Swap Today</button>
           </div>
-          <div class="today-secondary-row">
-            <button type="button" class="btn-ghost" data-toggle-adult-3d="1" aria-expanded="${ui.adultShow3D ? "true" : "false"}">
-              ${ui.adultShow3D ? "Hide 3D Form Guide" : "Open 3D Form Guide"}
-            </button>
-          </div>
-          ${ui.adultShow3D ? render3DPanelHTML(true) : ""}
         `}
       `;
     } else if (mode === "3d") {
@@ -2552,7 +2541,6 @@
         });
         refreshStore();
         ui.playerActive = false;
-        ui.adultShow3D = false;
         ui.youthTab = "3d";
         ui.viewerSex = null;
         resetViewerTransientState();
@@ -2634,7 +2622,6 @@
         logSessionRecord({ title: w.title, workoutId: w.id, category: w.category, minutes: loggedMin, rpe: w.rpe, muscles: w.muscles, notes: w.creator }, `Logged "${w.title}"`);
         return;
       }
-      if (target.closest("[data-toggle-adult-3d]")) { ui.adultShow3D = !ui.adultShow3D; renderOptionAHome(); mount3DViewerIfPresent(); return; }
       const youthTabBtn = target.closest("[data-youth-tab]");
       if (youthTabBtn) {
         ui.youthTab = youthTabBtn.dataset.youthTab;
@@ -2867,7 +2854,7 @@
         DEV.disconnectBluetoothHR();
         S.setActiveProfile(switchProf.dataset.switchProfile);
         refreshStore();
-        ui.playerActive = false; ui.adultShow3D = false; ui.youthTab = "3d"; ui.viewerSex = null; resetViewerTransientState(); stopTimer();
+        ui.playerActive = false; ui.youthTab = "3d"; ui.viewerSex = null; resetViewerTransientState(); stopTimer();
         renderAll();
         showUndo(`Switched to ${profileMeta.displayName}`);
         return;
