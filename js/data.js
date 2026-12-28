@@ -128,6 +128,7 @@
     // --- Top 10 Trusted: Coached Treadmill Running ---
     {
       id: "tm-hiit-20",
+      audience: "adult",
       ytId: "A7ubD5MQ-eI",
       title: "20-Min Treadmill HIIT — 3 Intense Blocks",
       creator: "IBX Running",
@@ -144,6 +145,7 @@
     },
     {
       id: "tm-speed-20",
+      audience: "adult",
       ytId: "4YPJM9HsEcA",
       title: "20-Min Treadmill Speed Intervals",
       creator: "IBX Running",
@@ -160,6 +162,7 @@
     },
     {
       id: "tm-tempo-30",
+      audience: "adult",
       ytId: "RXr20yiDRcQ",
       title: "30-Min Tempo Interval Treadmill Run",
       creator: "IBX Running",
@@ -176,6 +179,7 @@
     },
     {
       id: "tm-prog-30",
+      audience: "adult",
       ytId: "t2vJQUhOsW0",
       title: "30-Min Progression Treadmill Intervals",
       creator: "IBX Running",
@@ -192,6 +196,7 @@
     },
     {
       id: "tm-male-20",
+      audience: "adult",
       ytId: "drgux_N_bZs",
       title: "20-Min Coached Treadmill Intervals",
       creator: "NateBowerFitness",
@@ -208,6 +213,7 @@
     },
     {
       id: "tm-male-30-circuit",
+      audience: "adult",
       ytId: "nXiVCOoJjSM",
       title: "30-Min Treadmill Run + Bodyweight Circuit",
       creator: "NateBowerFitness",
@@ -224,6 +230,7 @@
     },
     {
       id: "tm-rpe-30",
+      audience: "adult",
       ytId: "eqCnXG11o2M",
       title: "30-Min Follow-Along Speed Intervals (By Feel)",
       creator: "The Run Experience",
@@ -240,6 +247,7 @@
     },
     {
       id: "tm-male-gtn-30",
+      audience: "adult",
       ytId: "P56kDH-vM3Q",
       title: "30-Min Interval Speed Treadmill Session",
       creator: "Global Triathlon Network",
@@ -258,6 +266,7 @@
     // --- Top 10 Trusted: Strength, HIIT & Apartment-Friendly ---
     {
       id: "str-mix-td-30",
+      audience: "adult",
       ytId: "pJ213CrQzJQ",
       title: "30-Min Full Body Dumbbell Strength + Power",
       creator: "TIFF x DAN",
@@ -274,6 +283,7 @@
     },
     {
       id: "str-mix-td-home30",
+      audience: "adult",
       ytId: "oo3wfViHzq8",
       title: "30-Min At-Home Full Body Dumbbell Strength",
       creator: "TIFF x DAN",
@@ -290,6 +300,7 @@
     },
     {
       id: "str-f-cg-mighty",
+      audience: "adult",
       ytId: "ScInpT_5dIQ",
       title: "30-Min Mighty Full Body Dumbbell Strength",
       creator: "Caroline Girvan",
@@ -306,6 +317,7 @@
     },
     {
       id: "str-f-cg-epic",
+      audience: "adult",
       ytId: "nKzZLE6s1cs",
       title: "30-Min Beginner-Friendly Full Body Dumbbells",
       creator: "Caroline Girvan",
@@ -322,6 +334,7 @@
     },
     {
       id: "str-f-sc-mob30",
+      audience: "adult",
       ytId: "XnkZkRkRysg",
       title: "30-Min Full Body Dumbbell Workout & Mobility",
       creator: "Sydney Cummings Houdyshell",
@@ -338,6 +351,7 @@
     },
     {
       id: "str-f-sc-comp30",
+      audience: "adult",
       ytId: "m8sXtp8GFs0",
       title: "30-Min Complete Full Body Dumbbell Workout",
       creator: "Sydney Cummings Houdyshell",
@@ -354,6 +368,7 @@
     },
     {
       id: "str-f-sc-floor30",
+      audience: "adult",
       ytId: "oH7DesG3cok",
       title: "30-Min Total Body Strength on the Floor",
       creator: "Sydney Cummings Houdyshell",
@@ -370,6 +385,7 @@
     },
     {
       id: "str-f-madfit-db20",
+      audience: "adult",
       ytId: "GFvJ9HrUeEE",
       title: "20-Min Full Body Strength (Small-Space Friendly)",
       creator: "MadFit",
@@ -386,6 +402,7 @@
     },
     {
       id: "str-f-madfit-bw20",
+      audience: "all",
       ytId: "u4XXxbULc84",
       title: "20-Min No-Equipment Full Body (No Jumping)",
       creator: "MadFit",
@@ -402,6 +419,7 @@
     },
     {
       id: "str-f-ga-30",
+      audience: "adult",
       ytId: "8zL2a7CttSA",
       title: "30-Min No-Repeat Full Body Weights",
       creator: "growingannanas",
@@ -418,6 +436,7 @@
     },
     {
       id: "str-mix-jt-upper",
+      audience: "adult",
       ytId: "RPbscYct3I4",
       title: "20-Min Upper Body Strength & Muscle",
       creator: "Juice & Toya",
@@ -434,6 +453,7 @@
     },
     {
       id: "str-mix-jt-lower",
+      audience: "adult",
       ytId: "fbJL4_ccF9Q",
       title: "20-Min Lower Body Dumbbell Power",
       creator: "Juice & Toya",
@@ -450,6 +470,7 @@
     },
     {
       id: "str-m-ch-full",
+      audience: "adult",
       ytId: "3YL8Tfr73rE",
       title: "20-Min Complete Full Body Conditioning",
       creator: "CHRIS HERIA",
@@ -466,6 +487,7 @@
     },
     {
       id: "str-m-fw-upper",
+      audience: "adult",
       ytId: "N3xw0NyqWhg",
       title: "20-Min Upper Body Dumbbell Sculpt",
       creator: "Fraser Wilson",
@@ -484,6 +506,7 @@
     // --- Top 10 Trusted: Yoga, Stretching & Recovery ---
     {
       id: "mob-f-ywa-20",
+      audience: "all",
       ytId: "AF9d2Icl4fA",
       title: "20-Min Full Body Yoga Stretch & Unwind",
       creator: "Yoga With Adriene",
@@ -500,6 +523,7 @@
     },
     {
       id: "mob-f-ywa-run18",
+      audience: "all",
       ytId: "nzCMptGGZt8",
       title: "18-Min Yoga For Runners Cool-Down",
       creator: "Yoga With Adriene",
@@ -516,6 +540,7 @@
     },
     {
       id: "mob-f-ywa-6",
+      audience: "all",
       ytId: "ssk1aBO84Lo",
       title: "6-Min Quick Post-Workout Yoga Reset",
       creator: "Yoga With Adriene",
@@ -532,6 +557,7 @@
     },
     {
       id: "mob-f-cf-15",
+      audience: "all",
       ytId: "Irt5svMNK3Y",
       title: "15-Min Yoga for Athletes — Mobility & Recovery",
       creator: "Charlie Follows",
@@ -548,6 +574,7 @@
     },
     {
       id: "mob-m-sv-15",
+      audience: "all",
       ytId: "64kAzpLT7kc",
       title: "15-Min Stretch for Sore Muscles & Recovery",
       creator: "Sean Vigue Fitness",
@@ -564,6 +591,7 @@
     },
     {
       id: "mob-f-gs-15",
+      audience: "all",
       ytId: "Fac8cOsCvF8",
       title: "15-Min Runners Full Body Stretch & Reset",
       creator: "Yoga Seeds with Giorgia",
@@ -582,6 +610,7 @@
     // --- Youth Athletic Development (Bodyweight, Speed & Agility) ---
     {
       id: "youth-ben-15",
+      audience: "youth",
       ytId: "HzkFa5cKMoI",
       title: "15-Min Young Athlete Speed, Strength & Fitness",
       creator: "Ben Hale",
@@ -598,6 +627,7 @@
     },
     {
       id: "youth-agility-15",
+      audience: "youth",
       ytId: "HxNazqnP00w",
       title: "15-Min Agility & Motor Skills Footwork",
       creator: "Little Sports",
@@ -614,6 +644,7 @@
     },
     {
       id: "youth-sports-15",
+      audience: "youth",
       ytId: "vx0oQE_lAIo",
       title: "15-Min Sports & Agility Cardio Circuit",
       creator: "Sunny Health & Fitness",
@@ -979,8 +1010,19 @@
     return FOCUS_CHIPS.find((f) => f.id === focusId) || FOCUS_CHIPS[3];
   }
 
+  function isWorkoutAllowedForMode(w, mode) {
+    if (!w) return false;
+    const aud = w.audience || "adult";
+    if (mode === "youth") return aud === "youth" || aud === "all";
+    return aud === "adult" || aud === "all";
+  }
+
+  function getWorkoutsForMode(mode, customVideos) {
+    return getAllWorkouts(customVideos).filter((w) => isWorkoutAllowedForMode(w, mode));
+  }
+
   function getWorkoutsForFocus(focusId, mode, coachPref, customVideos) {
-    const all = getAllWorkouts(customVideos);
+    const allowed = getWorkoutsForMode(mode, customVideos);
     const pref = coachPref || "mix";
     const isYouth = mode === "youth";
     const focus = focusId || "full";
@@ -996,13 +1038,16 @@
       return w.category === "strength" || (isYouth && w.category === "youth");
     };
 
-    let list = all.filter(matchesFocus);
-    if (!list.length) list = all.filter((w) => (focus === "recovery" ? w.category === "mobility" : w.category !== "mobility"));
+    let list = allowed.filter(matchesFocus);
+    // In Adult mode, fall back to other allowed non-mobility/mobility workouts; in Youth mode NEVER pull adult videos.
+    if (!list.length && !isYouth) {
+      list = allowed.filter((w) => (focus === "recovery" ? w.category === "mobility" : w.category !== "mobility"));
+    }
 
     return list.slice().sort((a, b) => {
       if (isYouth) {
-        if (a.category === "youth" && b.category !== "youth") return -1;
-        if (b.category === "youth" && a.category !== "youth") return 1;
+        if (a.audience === "youth" && b.audience !== "youth") return -1;
+        if (b.audience === "youth" && a.audience !== "youth") return 1;
       }
       if (a.trustedTop10 && !b.trustedTop10) return -1;
       if (b.trustedTop10 && !a.trustedTop10) return 1;
@@ -1045,6 +1090,8 @@
     getDefaultWorkoutForProfile,
     buildSplitQueue,
     getFocusMeta,
+    isWorkoutAllowedForMode,
+    getWorkoutsForMode,
     getWorkoutsForFocus,
     get3DPlaylistForFocus
   };

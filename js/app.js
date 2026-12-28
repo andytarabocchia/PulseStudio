@@ -1754,11 +1754,10 @@
   }
 
   function getTodayYouTubePick(focus) {
-    const isYouth = profileMeta.mode === "youth";
     const list = D.getWorkoutsForFocus(focus, profileMeta.mode, profileMeta.coachPref, profileData.customVideos);
-    if (!list.length) return D.WORKOUTS[0];
+    if (!list.length) return { pick: null, count: 0, list: [] };
     const idx = Math.abs(Number(profileData.swapIndex) || 0) % list.length;
-    return list[idx];
+    return { pick: list[idx], count: list.length, list };
   }
 
   function renderOptionAHome() {
@@ -1799,60 +1798,84 @@
     let cardBodyHTML = "";
 
     if (mode === "youtube") {
-      const pick = getTodayYouTubePick(resolvedFocus);
-      const isFav = profileData.favorites.includes(pick.id);
-      const embedUrl = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(pick.ytId)}?rel=0&modestbranding=1&playsinline=1&autoplay=1`;
-
-      cardBodyHTML = `
-        <div class="today-card-top">
-          <div class="today-card-badges">
-            <span class="badge accent">${esc(focusMeta.label)}</span>
-            <span class="badge">${pick.minutes} min</span>
-            <span class="badge">${esc(pick.creator)}</span>
+      const { pick, count } = getTodayYouTubePick(resolvedFocus);
+      if (!pick) {
+        cardBodyHTML = `
+          <div class="today-card-top">
+            <div class="today-card-badges">
+              <span class="badge accent">${esc(focusMeta.label)}</span>
+              <span class="badge">YouTube</span>
+            </div>
           </div>
-          <button type="button" class="fav-btn${isFav ? " active" : ""}" data-toggle-fav="${pick.id}" aria-label="${isFav ? "Remove from favorites" : "Save to favorites"}" title="Save Favorite">
-            ${isFav ? "♥" : "♡"}
-          </button>
-        </div>
+          <h2 class="today-pick-title">No ${esc(focusMeta.label)} Youth Videos Yet</h2>
+          ${focusChipsHTML}
+          <div class="empty-plan-box">
+            No youth-safe YouTube videos match <strong>${esc(focusMeta.label)}</strong> right now. Switch to 3D Guided for a full ${esc(focusMeta.label).toLowerCase()} drill session.
+          </div>
+          <div class="today-cta-row">
+            <button type="button" class="btn-primary" data-home-mode="3d">Switch to 3D Guided</button>
+          </div>
+        `;
+      } else {
+        const isFav = profileData.favorites.includes(pick.id);
+        const embedUrl = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(pick.ytId)}?rel=0&modestbranding=1&playsinline=1&autoplay=1`;
 
-        <h2 class="today-pick-title">${esc(pick.title)}</h2>
-        ${focusChipsHTML}
+        cardBodyHTML = `
+          <div class="today-card-top">
+            <div class="today-card-badges">
+              <span class="badge accent">${esc(focusMeta.label)}</span>
+              <span class="badge">${pick.minutes} min</span>
+              <span class="badge">${esc(pick.creator)}</span>
+            </div>
+            <button type="button" class="fav-btn${isFav ? " active" : ""}" data-toggle-fav="${pick.id}" aria-label="${isFav ? "Remove from favorites" : "Save to favorites"}" title="Save Favorite">
+              ${isFav ? "♥" : "♡"}
+            </button>
+          </div>
 
-        <div class="video-stage">
+          <h2 class="today-pick-title">${esc(pick.title)}</h2>
+          ${focusChipsHTML}
+
+          <div class="video-stage">
+            ${ui.playerActive ? `
+              <iframe src="${embedUrl}" title="${esc(pick.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+            ` : `
+              <img src="${ytThumb(pick.ytId)}" alt="${esc(pick.title)}" onerror="this.onerror=null;this.src='${fallbackPosterSvg(pick.title)}';">
+              <div class="video-stage-overlay">
+                <div class="video-meta-row">
+                  <div class="video-title-overlay">${esc(pick.cues || pick.creator)}</div>
+                </div>
+              </div>
+            `}
+          </div>
+
           ${ui.playerActive ? `
-            <iframe src="${embedUrl}" title="${esc(pick.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-          ` : `
-            <img src="${ytThumb(pick.ytId)}" alt="${esc(pick.title)}" onerror="this.onerror=null;this.src='${fallbackPosterSvg(pick.title)}';">
-            <div class="video-stage-overlay">
-              <div class="video-meta-row">
-                <div class="video-title-overlay">${esc(pick.cues || pick.creator)}</div>
+            <div class="session-timer-bar">
+              <div>
+                <span class="badge accent" style="margin-right:8px;">LIVE</span>
+                <span class="session-timer-clock tabular" id="live-timer-clock">${formatTimer(ui.timerSeconds)}</span>
+                ${btSnap.connected && btSnap.currentBpm ? `<span class="badge accent" style="margin-left:8px;">♥ ${btSnap.currentBpm} BPM</span>` : ""}
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button type="button" class="btn-secondary" data-timer-toggle="1">${ui.timerRunning ? "Pause" : "Resume"}</button>
+                <button type="button" class="btn-secondary" data-stop-player="1">Close</button>
               </div>
             </div>
+            <button type="button" class="btn-primary" data-complete-home-yt="${pick.id}">
+              ✓ Finish &amp; Log (${pick.minutes} min)
+            </button>
+          ` : `
+            <div class="today-cta-row">
+              <button type="button" class="btn-primary" data-start-session="1">▶ Start (${pick.minutes} min)</button>
+              ${count > 1 ? `
+                <button type="button" class="btn-secondary tall" data-swap-today="1">↻ Swap Today</button>
+              ` : `
+                <button type="button" class="btn-secondary tall" data-home-mode="3d">Switch to 3D Guided</button>
+              `}
+            </div>
+            ${count === 1 ? `<div class="card-sub" style="margin:0;">1 matching video for ${esc(focusMeta.label)} — try 3D Guided for more drills.</div>` : ""}
           `}
-        </div>
-
-        ${ui.playerActive ? `
-          <div class="session-timer-bar">
-            <div>
-              <span class="badge accent" style="margin-right:8px;">LIVE</span>
-              <span class="session-timer-clock tabular" id="live-timer-clock">${formatTimer(ui.timerSeconds)}</span>
-              ${btSnap.connected && btSnap.currentBpm ? `<span class="badge accent" style="margin-left:8px;">♥ ${btSnap.currentBpm} BPM</span>` : ""}
-            </div>
-            <div style="display:flex;gap:8px;">
-              <button type="button" class="btn-secondary" data-timer-toggle="1">${ui.timerRunning ? "Pause" : "Resume"}</button>
-              <button type="button" class="btn-secondary" data-stop-player="1">Close</button>
-            </div>
-          </div>
-          <button type="button" class="btn-primary" data-complete-home-yt="${pick.id}">
-            ✓ Finish &amp; Log (${pick.minutes} min)
-          </button>
-        ` : `
-          <div class="today-cta-row">
-            <button type="button" class="btn-primary" data-start-session="1">▶ Start (${pick.minutes} min)</button>
-            <button type="button" class="btn-secondary tall" data-swap-today="1">↻ Swap Today</button>
-          </div>
-        `}
-      `;
+        `;
+      }
     } else if (mode === "3d") {
       const playlist = D.get3DPlaylistForFocus(resolvedFocus, profileData.splitMixer, isYouth);
       const swapOffset = Math.abs(Number(profileData.swapIndex) || 0) % Math.max(1, playlist.length);
@@ -1928,7 +1951,7 @@
       const dayPlan = (profileData.customWeeklyPlan && profileData.customWeeklyPlan[activeDay]) || { focus: "full", items: [] };
       const items = Array.isArray(dayPlan.items) ? dayPlan.items : [];
       const totalMin = items.reduce((sum, it) => sum + (Number(it.minutes) || 4), 0) || 20;
-      const allVideos = D.getAllWorkouts(profileData.customVideos);
+      const allVideos = D.getWorkoutsForMode(profileMeta.mode, profileData.customVideos);
       const favVideos = allVideos.filter((w) => profileData.favorites.includes(w.id));
       const videoChoices = favVideos.length ? favVideos : allVideos.slice(0, 12);
 
@@ -3247,6 +3270,7 @@
         if (!profileData.customVideos.some((v) => v.id === customId)) {
           profileData.customVideos.unshift({
             id: customId,
+            audience: "all",
             ytId,
             title: "Custom YouTube Workout",
             creator: "Custom Link",
