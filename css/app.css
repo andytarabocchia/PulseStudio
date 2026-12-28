@@ -1441,6 +1441,7 @@ select:focus-visible,
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  scroll-margin-top: 76px;
 }
 
 .biomech-canvas-wrap {

@@ -1760,9 +1760,20 @@
     return { pick: list[idx], count: list.length, list };
   }
 
+  function getOrdered3DPlaylist(focus) {
+    const isYouth = profileMeta && profileMeta.mode === "youth";
+    const playlist = D.get3DPlaylistForFocus(focus, profileData.splitMixer, isYouth);
+    if (!playlist.length) return [];
+    const swapOffset = Math.abs(Number(profileData.swapIndex) || 0) % playlist.length;
+    return playlist.slice(swapOffset).concat(playlist.slice(0, swapOffset));
+  }
+
   function renderOptionAHome() {
     const root = document.getElementById("home-today-root");
     if (!root) return;
+
+    const prevFocusStrip = document.getElementById("focus-chip-strip");
+    const prevFocusScrollLeft = prevFocusStrip ? prevFocusStrip.scrollLeft : null;
 
     const isYouth = profileMeta.mode === "youth";
     const mode = ["youtube", "3d", "plan"].includes(profileData.workoutMode)
@@ -1787,7 +1798,7 @@
 
     // Focus Chips (1-tap override)
     const focusChipsHTML = `
-      <div class="pill-scroll-row" aria-label="Workout focus">
+      <div class="pill-scroll-row" id="focus-chip-strip" aria-label="Workout focus">
         ${D.FOCUS_CHIPS.map((c) => `
           <button type="button" class="pill-btn${(profileData.focusOverride || "auto") === c.id ? " active" : ""}" data-focus-chip="${c.id}">${esc(c.label)}</button>
         `).join("")}
@@ -1877,9 +1888,7 @@
         `;
       }
     } else if (mode === "3d") {
-      const playlist = D.get3DPlaylistForFocus(resolvedFocus, profileData.splitMixer, isYouth);
-      const swapOffset = Math.abs(Number(profileData.swapIndex) || 0) % Math.max(1, playlist.length);
-      const ordered = playlist.slice(swapOffset).concat(playlist.slice(0, swapOffset));
+      const ordered = getOrdered3DPlaylist(resolvedFocus);
       if (ordered.length && !ordered.some((e) => e.id === profileData.splitMixer.activeExerciseId)) {
         profileData.splitMixer.activeExerciseId = ordered[0].id;
       }
@@ -2098,6 +2107,20 @@
       ${weekStripHTML}
       ${prefsDrawerHTML}
     `;
+
+    // Preserve horizontal Focus Chip strip scroll without snapping back to 0
+    const nextFocusStrip = document.getElementById("focus-chip-strip");
+    if (nextFocusStrip) {
+      if (prevFocusScrollLeft !== null) nextFocusStrip.scrollLeft = prevFocusScrollLeft;
+      const activeChip = nextFocusStrip.querySelector(".pill-btn.active");
+      if (activeChip) {
+        const sr = nextFocusStrip.getBoundingClientRect();
+        const cr = activeChip.getBoundingClientRect();
+        if (cr.left < sr.left || cr.right > sr.right) {
+          activeChip.scrollIntoView({ behavior: "auto", inline: "nearest", block: "nearest" });
+        }
+      }
+    }
   }
 
   // ---------- Single Tools Hub (All Secondary Modules) ----------
@@ -2280,6 +2303,11 @@
       if (focusChipBtn && profileData) {
         profileData.focusOverride = focusChipBtn.dataset.focusChip;
         profileData.swapIndex = 0;
+        const nextOrdered = getOrdered3DPlaylist(getResolvedFocus(getActiveDayKey()));
+        if (nextOrdered.length) {
+          profileData.splitMixer.activeExerciseId = nextOrdered[0].id;
+          resetViewerTransientState();
+        }
         ui.playerActive = false;
         ui.guidedActive = false;
         stopTimer();
@@ -2289,6 +2317,11 @@
       }
       if (target.closest("[data-swap-today]") && profileData) {
         profileData.swapIndex = (Number(profileData.swapIndex) || 0) + 1;
+        const nextOrdered = getOrdered3DPlaylist(getResolvedFocus(getActiveDayKey()));
+        if (nextOrdered.length) {
+          profileData.splitMixer.activeExerciseId = nextOrdered[0].id;
+          resetViewerTransientState();
+        }
         ui.playerActive = false;
         ui.guidedActive = false;
         stopTimer();
@@ -2301,6 +2334,11 @@
         ui.selectedDay = pickDayBtn.dataset.pickDay;
         profileData.focusOverride = "auto";
         profileData.swapIndex = 0;
+        const nextOrdered = getOrdered3DPlaylist(getResolvedFocus(getActiveDayKey()));
+        if (nextOrdered.length) {
+          profileData.splitMixer.activeExerciseId = nextOrdered[0].id;
+          resetViewerTransientState();
+        }
         ui.playerActive = false;
         ui.guidedActive = false;
         stopTimer();
@@ -2709,10 +2747,26 @@
       }
       const exBtn = target.closest("[data-select-ex]");
       if (exBtn) {
-        profileData.splitMixer.activeExerciseId = exBtn.dataset.selectEx;
+        const nextExId = exBtn.dataset.selectEx;
+        profileData.splitMixer.activeExerciseId = nextExId;
         resetViewerTransientState();
         persistProfile();
-        renderAll();
+        if (ui.viewer3D && document.getElementById("biomech-panel")) {
+          ui.viewer3D.setExercise(nextExId);
+          sync3DPanelUI();
+          document.querySelectorAll(".split-block").forEach((row) => {
+            const btn = row.querySelector("[data-select-ex]");
+            const active = Boolean(btn && btn.dataset.selectEx === nextExId);
+            row.classList.toggle("active", active);
+            const badge = row.querySelector(".badge");
+            if (badge) {
+              badge.classList.toggle("accent", active);
+              badge.textContent = active ? "3D" : "View";
+            }
+          });
+        } else {
+          renderAll();
+        }
         return;
       }
       const splitModeBtn = target.closest("[data-split-mode]");

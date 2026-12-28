@@ -1067,7 +1067,7 @@
     if (focusId === "cardio") return ["skater", "squat", "lunge", "plank"].map(byId);
     if (focusId === "recovery") return ["bridge", "plank", "lunge"].map(byId);
     if (isYouth && splitMixer) return buildSplitQueue(splitMixer.mode, splitMixer.swapOrder);
-    return ["squat", "pushup", "lunge", "row", "press", "plank"].map(byId);
+    return ["lunge", "pushup", "row", "squat", "press", "plank"].map(byId);
   }
 
   global.PulseData = {
