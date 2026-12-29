@@ -121,7 +121,19 @@
     showUndo("Backup saved to your device");
   }
 
-  // ---------- 1-Tap Undo Toast ----------
+  // ---------- 1-Tap Undo & Notice Toast ----------
+  function showNotice(message) {
+    const toast = document.getElementById("undo-toast");
+    const msgEl = document.getElementById("undo-message");
+    const btnEl = document.getElementById("undo-action-btn");
+    if (!toast || !msgEl) return;
+    msgEl.textContent = message;
+    if (btnEl) btnEl.hidden = true;
+    toast.hidden = false;
+    clearTimeout(ui.undoTimer);
+    ui.undoTimer = setTimeout(() => { toast.hidden = true; }, 5500);
+  }
+
   function showUndo(message) {
     const toast = document.getElementById("undo-toast");
     const msgEl = document.getElementById("undo-message");
@@ -305,13 +317,17 @@
   function syncWakeLockButtons() {
     const locked = Boolean(ui.manualWakeLock);
     const active = Boolean(ui.manualWakeLock || (ui.timerRunning && ui.wakeLock && !ui.wakeLock.released));
+    const labelText = locked ? "Screen Awake ON" : "Keep Awake";
+    const ariaText = locked ? "Screen Awake ON — tap to unlock" : "Keep Screen Awake";
     document.querySelectorAll("[data-toggle-wake-lock]").forEach((btn) => {
       btn.classList.toggle("active", locked);
       btn.classList.toggle("auto-active", !locked && active);
       btn.setAttribute("aria-pressed", locked ? "true" : "false");
+      btn.setAttribute("aria-label", ariaText);
+      btn.title = ariaText;
       const lbl = btn.querySelector(".wake-lock-label");
-      if (lbl) lbl.textContent = locked ? "Screen Awake ON" : "Keep Awake";
-      else btn.textContent = locked ? "☀ Screen Awake ON" : "☀ Keep Awake";
+      if (lbl) lbl.textContent = labelText;
+      else btn.textContent = `☀ ${labelText}`;
     });
   }
 
@@ -321,7 +337,7 @@
         if (userInitiated) {
           ui.manualWakeLock = false;
           syncWakeLockButtons();
-          showUndo("Screen Awake isn't supported in this browser — Auto-Lock may still apply.");
+          showNotice("Screen Awake not supported here — Auto-Lock applies.");
         }
         return false;
       }
@@ -342,7 +358,7 @@
       if (userInitiated) {
         ui.manualWakeLock = false;
         syncWakeLockButtons();
-        showUndo("Could not keep screen awake (Low Power Mode may block it).");
+        showNotice("Screen Awake blocked (check Low Power Mode).");
       }
       return false;
     }
@@ -2175,6 +2191,7 @@
         }
       }
     }
+    syncWakeLockButtons();
   }
 
   // ---------- Single Tools Hub (All Secondary Modules) ----------

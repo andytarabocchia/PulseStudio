@@ -3105,6 +3105,11 @@ html[data-theme="calm"] .biomech-mistake-chip.active {
   transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 }
 
+.wake-lock-icon {
+  font-size: 16px;
+  line-height: 1;
+}
+
 .wake-lock-btn:hover {
   background: var(--surface-hover);
   color: var(--text);
