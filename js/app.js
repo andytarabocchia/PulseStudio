@@ -30,6 +30,7 @@
     timerSeconds: 0,
     timerInterval: null,
     wakeLock: null,
+    manualWakeLock: false,
     workoutFilterCat: "all",
     workoutFilterCoach: "pref",
     workoutFilterChannel: "all",
@@ -297,17 +298,53 @@
   }
 
   // ---------- Screen Wake Lock & Timer ----------
-  async function requestWakeLock() {
+  function shouldKeepAwake() {
+    return Boolean(ui.manualWakeLock || ui.timerRunning);
+  }
+
+  function syncWakeLockButtons() {
+    const locked = Boolean(ui.manualWakeLock);
+    const active = Boolean(ui.manualWakeLock || (ui.timerRunning && ui.wakeLock && !ui.wakeLock.released));
+    document.querySelectorAll("[data-toggle-wake-lock]").forEach((btn) => {
+      btn.classList.toggle("active", locked);
+      btn.classList.toggle("auto-active", !locked && active);
+      btn.setAttribute("aria-pressed", locked ? "true" : "false");
+      const lbl = btn.querySelector(".wake-lock-label");
+      if (lbl) lbl.textContent = locked ? "Screen Awake ON" : "Keep Awake";
+      else btn.textContent = locked ? "☀ Screen Awake ON" : "☀ Keep Awake";
+    });
+  }
+
+  async function requestWakeLock(userInitiated) {
     try {
-      if (!("wakeLock" in navigator) || !navigator.wakeLock || document.visibilityState !== "visible") return;
-      if (ui.wakeLock && !ui.wakeLock.released) return;
+      if (!("wakeLock" in navigator) || !navigator.wakeLock) {
+        if (userInitiated) {
+          ui.manualWakeLock = false;
+          syncWakeLockButtons();
+          showUndo("Screen Awake isn't supported in this browser — Auto-Lock may still apply.");
+        }
+        return false;
+      }
+      if (document.visibilityState !== "visible") return false;
+      if (ui.wakeLock && !ui.wakeLock.released) {
+        syncWakeLockButtons();
+        return true;
+      }
       const sentinel = await navigator.wakeLock.request("screen");
       ui.wakeLock = sentinel;
       sentinel.addEventListener("release", () => {
         if (ui.wakeLock === sentinel) ui.wakeLock = null;
+        syncWakeLockButtons();
       });
+      syncWakeLockButtons();
+      return true;
     } catch (_) {
-      // Silently ignore unsupported browsers, Low Power Mode, or permission rejections.
+      if (userInitiated) {
+        ui.manualWakeLock = false;
+        syncWakeLockButtons();
+        showUndo("Could not keep screen awake (Low Power Mode may block it).");
+      }
+      return false;
     }
   }
 
@@ -317,18 +354,27 @@
     if (sentinel && !sentinel.released) {
       try { sentinel.release().catch(() => {}); } catch (_) {}
     }
+    syncWakeLockButtons();
+  }
+
+  function syncWakeLock(userInitiated) {
+    if (shouldKeepAwake()) {
+      void requestWakeLock(Boolean(userInitiated));
+    } else {
+      releaseWakeLock();
+    }
   }
 
   function stopTimer() {
     ui.timerRunning = false;
     if (ui.timerInterval) { clearInterval(ui.timerInterval); ui.timerInterval = null; }
-    releaseWakeLock();
+    syncWakeLock(false);
   }
 
   function startTimer() {
-    stopTimer();
+    if (ui.timerInterval) { clearInterval(ui.timerInterval); ui.timerInterval = null; }
     ui.timerRunning = true;
-    requestWakeLock();
+    syncWakeLock(false);
     ui.timerInterval = setInterval(() => {
       ui.timerSeconds++;
       const el = document.getElementById("live-timer-clock");
@@ -1866,7 +1912,11 @@
                 <span class="session-timer-clock tabular" id="live-timer-clock">${formatTimer(ui.timerSeconds)}</span>
                 ${btSnap.connected && btSnap.currentBpm ? `<span class="badge accent" style="margin-left:8px;">♥ ${btSnap.currentBpm} BPM</span>` : ""}
               </div>
-              <div style="display:flex;gap:8px;">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="wake-lock-btn${ui.manualWakeLock ? " active" : ""}" data-toggle-wake-lock="1" aria-pressed="${ui.manualWakeLock ? "true" : "false"}">
+                  <span class="wake-lock-icon" aria-hidden="true">☀</span>
+                  <span class="wake-lock-label">${ui.manualWakeLock ? "Screen Awake ON" : "Keep Awake"}</span>
+                </button>
                 <button type="button" class="btn-secondary" data-timer-toggle="1">${ui.timerRunning ? "Pause" : "Resume"}</button>
                 <button type="button" class="btn-secondary" data-stop-player="1">Close</button>
               </div>
@@ -1916,7 +1966,11 @@
               <span class="session-timer-clock tabular" id="live-timer-clock">${formatTimer(ui.timerSeconds)}</span>
               ${btSnap.connected && btSnap.currentBpm ? `<span class="badge accent" style="margin-left:8px;">♥ ${btSnap.currentBpm} BPM</span>` : ""}
             </div>
-            <div style="display:flex;gap:8px;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="wake-lock-btn${ui.manualWakeLock ? " active" : ""}" data-toggle-wake-lock="1" aria-pressed="${ui.manualWakeLock ? "true" : "false"}">
+                <span class="wake-lock-icon" aria-hidden="true">☀</span>
+                <span class="wake-lock-label">${ui.manualWakeLock ? "Screen Awake ON" : "Keep Awake"}</span>
+              </button>
               <button type="button" class="btn-secondary" data-timer-toggle="1">${ui.timerRunning ? "Pause" : "Resume"}</button>
               <button type="button" class="btn-secondary" data-stop-guided="1">Close</button>
             </div>
@@ -2263,6 +2317,14 @@
   function bindEvents() {
     document.addEventListener("click", (e) => {
       const target = e.target;
+
+      // Manual Keep Screen Awake Toggle
+      if (target.closest("[data-toggle-wake-lock]")) {
+        ui.manualWakeLock = !ui.manualWakeLock;
+        syncWakeLockButtons();
+        syncWakeLock(true);
+        return;
+      }
 
       // Guide Modal
       const guideTrigger = target.closest("[data-open-guide], #header-guide-btn, #sidebar-guide-btn");
@@ -3356,7 +3418,7 @@
     // Screen Wake Lock lifecycle guards
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") releaseWakeLock();
-      else if (document.visibilityState === "visible" && ui.timerRunning) requestWakeLock();
+      else if (document.visibilityState === "visible" && shouldKeepAwake()) void requestWakeLock(false);
     });
     window.addEventListener("pagehide", releaseWakeLock);
     window.addEventListener("beforeunload", releaseWakeLock);

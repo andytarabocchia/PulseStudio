@@ -3084,3 +3084,49 @@ html[data-theme="calm"] .biomech-mistake-chip.active {
     align-items: stretch;
   }
 }
+
+/* Manual Keep Screen Awake Button (44px+ hit target across all 3 themes) */
+.wake-lock-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.wake-lock-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.wake-lock-btn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.wake-lock-btn.auto-active {
+  border-color: var(--accent-border);
+  color: var(--text);
+}
+
+@media (max-width: 767px) {
+  #header-wake-btn {
+    padding: 0 10px;
+    min-width: 44px;
+  }
+  #header-wake-btn .wake-lock-label {
+    display: none;
+  }
+}
