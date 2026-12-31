@@ -293,19 +293,67 @@ button {
 
 /* Top Utility Header */
 .top-header {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "left version"
+    "left actions";
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  column-gap: 12px;
+  row-gap: 6px;
   min-height: 48px;
-  flex-wrap: wrap;
 }
 
 .header-left {
+  grid-area: left;
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 0;
+}
+
+.version-badge {
+  grid-area: version;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text-soft);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  max-width: 100%;
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+}
+
+.version-badge-full {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.version-badge-compact {
+  display: none;
+}
+
+.version-badge-ver {
+  color: var(--text-muted);
+  font-weight: 800;
+}
+
+.version-badge-sep {
+  opacity: 0.55;
+}
+
+.version-badge-date {
+  color: var(--text-soft);
 }
 
 .mobile-brand {
@@ -333,6 +381,8 @@ button {
 }
 
 .header-actions {
+  grid-area: actions;
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2670,7 +2720,37 @@ html[data-theme="calm"] .biomech-mistake-chip.active {
   }
 
   .top-header {
-    gap: 10px;
+    grid-template-areas:
+      "left version"
+      "actions actions";
+    column-gap: 8px;
+    row-gap: 10px;
+  }
+
+  .header-actions {
+    justify-self: stretch;
+    justify-content: space-between;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .version-badge {
+    align-self: start;
+    padding: 4px 8px;
+    border-radius: 10px;
+    font-size: 10px;
+    line-height: 1.25;
+  }
+
+  .version-badge-full {
+    display: none;
+  }
+
+  .version-badge-compact {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
   }
 
   .page-title {

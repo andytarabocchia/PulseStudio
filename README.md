@@ -28,6 +28,10 @@ A standalone, zero-backend, strictly zero-PII HTML/CSS/JS Athlete OS built for G
 - **Athlete OS Modules:**
   - Readiness Score Ring (0–100) + 3-tap check-in, 72-hour Front/Back SVG Muscle Recovery Map, 12-Month Consistency Heatmap, Daily Checklist (auto-resets daily), Protein & Macro Target card, Workout Diary & PR Tracker, and global 1-tap Undo.
 
+## Versioning & Release Rule
+- Single source of truth: `APP_VERSION` and `LAST_BUILD_AT` at the top of `js/app.js` (rendered in the top-right header badge).
+- **On every commit/update to the app:** bump the patch version (`v1.0.1` → `v1.0.2` → `v1.0.3`, etc.) and update `LAST_BUILD_AT` with the current build date and time in ET.
+
 ## Running Locally
 ```bash
 python3 -m http.server 8080

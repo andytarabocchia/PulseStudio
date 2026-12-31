@@ -6,6 +6,15 @@
 (function () {
   "use strict";
 
+  // ==========================================================================
+  // RELEASE METADATA RULE:
+  // Bump APP_VERSION (patch: v1.0.2, v1.0.3, ...) and update LAST_BUILD_AT
+  // on EVERY commit/update to PULSE STUDIO. Keep these as the single source.
+  // ==========================================================================
+  const APP_VERSION = "v1.0.1";
+  const LAST_BUILD_AT = "Dec 31, 2026 1:38 PM ET";
+  window.PULSE_BUILD = Object.freeze({ APP_VERSION, LAST_BUILD_AT });
+
   const D = window.PulseData;
   const S = window.PulseStorage;
   const BM = window.PulseBodyMap;
@@ -4484,7 +4493,25 @@
     });
   }
 
+  function renderVersionBadge() {
+    const badge = document.getElementById("app-version-badge");
+    const fullEl = document.getElementById("app-version-full");
+    const compactEl = document.getElementById("app-version-compact");
+    if (!badge) return;
+    const fullText = `${APP_VERSION} • ${LAST_BUILD_AT}`;
+    const shortBuild = LAST_BUILD_AT.replace(/,\s*\d{4}\s+/, " · ");
+    badge.title = `Build ${fullText}`;
+    badge.setAttribute("aria-label", `Version ${APP_VERSION}, last built ${LAST_BUILD_AT}`);
+    if (fullEl) {
+      fullEl.innerHTML = `<span class="version-badge-ver">${esc(APP_VERSION)}</span><span class="version-badge-sep" aria-hidden="true">•</span><span class="version-badge-date">${esc(LAST_BUILD_AT)}</span>`;
+    }
+    if (compactEl) {
+      compactEl.innerHTML = `<span class="version-badge-ver">${esc(APP_VERSION)}</span><span class="version-badge-date">${esc(shortBuild)}</span>`;
+    }
+  }
+
   function init() {
+    renderVersionBadge();
     bindEvents();
     refreshStore();
     if (!profileMeta || !profileData) {
