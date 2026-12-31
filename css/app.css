@@ -3633,3 +3633,531 @@ html[data-theme="calm"] .biomech-mistake-chip.active {
     width: 100%;
   }
 }
+
+/* ==========================================================================
+   BROWSE-FIRST HOME, 3D STUDIO POSTERS, 7-DAY SCHEDULE PANEL & FILL SCREEN
+   ========================================================================== */
+
+body.has-fill-screen {
+  overflow: hidden;
+}
+
+body.has-fill-screen .app-shell {
+  z-index: 9999;
+}
+
+body.has-fill-screen .sidebar,
+body.has-fill-screen .bottom-nav {
+  display: none !important;
+}
+
+body.has-fill-screen .undo-toast {
+  z-index: 10000;
+  bottom: calc(92px + env(safe-area-inset-bottom));
+}
+
+.home-top-strip {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.browse-header-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.find-more-btn {
+  min-height: 44px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* 3D Guided Studio Poster Thumbnails (Zero WebGL on Browse Grid) */
+.browse-3d-thumb-wrap {
+  background: #0A182B;
+}
+
+.browse-3d-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Active Workout Player & Pulse Studio Fill Screen Mode (Wake-Lock Safe) */
+.active-player-shell {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  gap: 12px;
+}
+
+.active-player-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.active-player-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.active-player-overlay-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.overlay-bar-left,
+.overlay-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fill-screen-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 13.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.fill-screen-btn:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.fill-screen-btn.active {
+  background: #FF4D42;
+  border-color: #FF4D42;
+  color: #FFFFFF;
+}
+
+.music-mode-btn.compact {
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.overlay-done-btn {
+  width: auto;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+}
+
+/* Full-Viewport Fill Screen Shell (keeps YouTube iframe alive & preserves navigator.wakeLock) */
+.active-player-shell.is-fill-screen {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  margin: 0;
+  z-index: 9999;
+  border: 0;
+  border-radius: 0;
+  background: #04070D;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+
+.active-player-shell.is-fill-screen .active-player-header,
+.active-player-shell.is-fill-screen .active-player-title,
+.active-player-shell.is-fill-screen .active-player-extra {
+  display: none !important;
+}
+
+.active-player-shell.is-fill-screen .active-video-stage {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  background: #000000;
+}
+
+.active-player-shell.is-fill-screen .biomech-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.active-player-shell.is-fill-screen .biomech-canvas-wrap {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 260px;
+}
+
+.active-player-shell.is-fill-screen .biomech-controls {
+  max-height: 32dvh;
+  overflow-y: auto;
+}
+
+.active-player-shell.is-fill-screen .active-player-overlay-bar {
+  flex: 0 0 auto;
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(8, 13, 24, 0.94);
+  color: #F4F8FD;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+}
+
+.active-player-shell.is-fill-screen .active-player-overlay-bar .btn-secondary,
+.active-player-shell.is-fill-screen .active-player-overlay-bar .wake-lock-btn,
+.active-player-shell.is-fill-screen .active-player-overlay-bar .music-mode-btn {
+  background: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.20);
+  color: #F4F8FD;
+}
+
+.active-player-shell.is-fill-screen .active-player-overlay-bar .wake-lock-btn.active,
+.active-player-shell.is-fill-screen .active-player-overlay-bar .music-mode-btn.active {
+  background: rgba(94, 242, 214, 0.20);
+  border-color: #5EF2D6;
+  color: #5EF2D6;
+}
+
+/* Upgraded 7-Day Schedule Strip & Expandable Assigned Workout Panel */
+.week-strip-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.week-day-hint {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.week-active-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.week-summary-main {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 240px;
+  text-align: left;
+  cursor: pointer;
+  padding: 4px 0;
+}
+
+.week-summary-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.week-summary-meta {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.week-summary-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.week-mini-start {
+  width: auto;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+}
+
+.week-mini-btn {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.week-mini-toggle {
+  min-height: 40px;
+  min-width: 36px;
+  padding: 0 8px;
+  justify-content: center;
+}
+
+.week-day-assigned-panel {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.week-assigned-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.week-assigned-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.week-assigned-card {
+  display: grid;
+  grid-template-columns: 152px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.week-assigned-thumb {
+  position: relative;
+  width: 152px;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: #08111F;
+}
+
+.week-assigned-thumb img,
+.week-assigned-thumb svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.week-assigned-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.week-assigned-title {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.week-assigned-bullets {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.week-assigned-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: nowrap;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.week-assigned-actions .btn-primary {
+  width: auto;
+  min-width: 108px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+}
+
+.week-assigned-actions .btn-secondary {
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+/* Preview Modal: Assign to 7-Day Schedule Row */
+.preview-assign-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+/* Optional BYO YouTube Data API v3 Inline Results */
+.find-more-results {
+  gap: 10px;
+}
+
+.find-more-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.find-more-item {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  overflow: hidden;
+}
+
+.find-more-item img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+}
+
+.find-more-item-body {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.find-more-item-channel {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-soft);
+}
+
+.find-more-item-title {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.3;
+  flex: 1;
+}
+
+@media (max-width: 767px) {
+  .week-day-hint {
+    display: none;
+  }
+  .week-assigned-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .week-assigned-thumb {
+    width: 100%;
+  }
+  .week-assigned-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .week-assigned-actions .btn-primary {
+    flex: 1;
+  }
+  .week-summary-actions {
+    width: 100%;
+  }
+  .week-mini-start {
+    flex: 1;
+  }
+  .active-player-overlay-bar {
+    gap: 8px;
+  }
+  .active-player-shell.is-fill-screen .active-player-overlay-bar {
+    padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+  .active-player-shell.is-fill-screen .overlay-bar-left {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .active-player-shell.is-fill-screen .overlay-bar-right {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .active-player-shell.is-fill-screen .fill-screen-btn {
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+  .active-player-shell.is-fill-screen .music-mode-btn.compact,
+  .active-player-shell.is-fill-screen .wake-lock-btn,
+  .active-player-shell.is-fill-screen .overlay-done-btn,
+  .active-player-shell.is-fill-screen .btn-secondary {
+    width: 100%;
+    min-width: 0;
+    padding: 0 6px;
+    font-size: 11.5px;
+    gap: 4px;
+    justify-content: center;
+  }
+  .active-player-shell.is-fill-screen .wake-lock-icon {
+    display: none;
+  }
+}

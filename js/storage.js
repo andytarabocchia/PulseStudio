@@ -119,12 +119,13 @@
       theme: theme || "glass",
       seasonOverride: "auto",
       lowPowerGlass: false,
-      workoutMode: isYouth ? "3d" : "youtube", // "youtube" | "3d" | "plan"
+      workoutMode: isYouth ? "3d" : "youtube", // "youtube" | "3d" | "favorites"
       focusOverride: "auto",                   // "auto" | "upper" | "legs" | "full" | "core" | "cardio" | "recovery"
       swapIndex: 0,
       repeatWeeklyPlan: true,
       musicMode: false,
       musicPlaylistUrl: "",
+      ytApiKey: "",
       customWeeklyPlan: createDefaultCustomWeeklyPlan(mode),
       savedTemplates: [],
       selectedWorkoutId: defaultWorkout ? defaultWorkout.id : "tm-hiit-20",
@@ -201,12 +202,15 @@
     return {
       ...base,
       ...parsed,
-      workoutMode: ["youtube", "3d", "plan"].includes(parsed.workoutMode) ? parsed.workoutMode : base.workoutMode,
+      workoutMode: ["youtube", "3d", "favorites"].includes(parsed.workoutMode)
+        ? parsed.workoutMode
+        : (parsed.workoutMode === "plan" ? "favorites" : base.workoutMode),
       focusOverride: typeof parsed.focusOverride === "string" ? parsed.focusOverride : "auto",
       swapIndex: Number.isFinite(Number(parsed.swapIndex)) ? Number(parsed.swapIndex) : 0,
       repeatWeeklyPlan: typeof parsed.repeatWeeklyPlan === "boolean" ? parsed.repeatWeeklyPlan : true,
       musicMode: Boolean(parsed.musicMode),
       musicPlaylistUrl: typeof parsed.musicPlaylistUrl === "string" ? parsed.musicPlaylistUrl : "",
+      ytApiKey: typeof parsed.ytApiKey === "string" ? parsed.ytApiKey : "",
       customWeeklyPlan: mergedCustomWeek,
       savedTemplates: Array.isArray(parsed.savedTemplates) ? parsed.savedTemplates : [],
       bodyStats: {

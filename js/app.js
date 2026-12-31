@@ -14,17 +14,25 @@
   const GUIDE = window.PulseGuide;
 
   const ui = {
-    view: "home",           // 'home' | 'favorites' | 'tools'
+    view: "home",           // 'home' | 'tools'
     toolsTab: "recovery",   // 'recovery' | 'log' | 'nutrition' | 'devices' | 'settings'
     selectedDay: null,      // null = today's weekday ('Mon'..'Sun')
+    dayPanelOpen: false,    // expanded day workout card panel beneath 7-day strip
+    lastBrowseMode: null,   // remembers 'youtube' | '3d' when switching back from Favorites
     prefsOpen: false,
     guidedActive: false,    // active 3D Guided timer session
-    planAddType: "3d",      // '3d' | 'youtube'
+    active3DSessionId: null,// active GUIDED_3D_SESSIONS id
+    fillScreen: false,      // Pulse Studio Fill Screen mode (keeps Wake Lock active)
     browseDuration: "all",  // 'all' | 5 | 10 | 15 | 20 | 30 | 45 | 60
     browseType: "all",      // 'all' | 'treadmill' | 'strength' | 'hiit' | 'core' | 'boxing' | 'mobility'
+    browse3dDuration: "all",
+    browse3dType: "all",
     favDuration: "all",
     favType: "all",
     addCustomOpen: false,
+    ytApiBusy: false,
+    ytApiError: "",
+    ytApiResults: [],
     previewWorkoutId: null,
     activeWorkoutId: null,
     ytStartOffset: 0,
@@ -118,6 +126,7 @@
     params.set("modestbranding", "1");
     params.set("playsinline", "1");
     params.set("enablejsapi", "1");
+    params.set("fs", "0");
     if (window.location && window.location.origin && window.location.origin !== "null") {
       params.set("origin", window.location.origin);
     }
@@ -676,27 +685,36 @@
     `;
   }
 
+  function get3DScopeEl() {
+    const previewModal = document.getElementById("preview-modal");
+    if (previewModal && !previewModal.hidden && previewModal.querySelector(".biomech-panel")) {
+      return previewModal;
+    }
+    return document;
+  }
+
   function sync3DPanelUI() {
-    const panel = document.getElementById("biomech-panel");
+    const scopeEl = get3DScopeEl();
+    const panel = scopeEl.querySelector(".biomech-panel");
     if (!panel) return;
     const activeEx = D.getExerciseById(profileData.splitMixer.activeExerciseId);
     panel.classList.toggle("is-fallback", ui.viewerEngine === "fallback");
     panel.classList.toggle("is-loading", ui.viewerEngine === "loading");
     panel.classList.toggle("is-3d", ui.viewerEngine === "3d");
 
-    const readoutEl = document.getElementById("biomech-readout");
+    const readoutEl = panel.querySelector(".biomech-readout");
     if (readoutEl) {
       readoutEl.textContent = get3DReadoutText(activeEx);
       readoutEl.classList.toggle("is-mistake", ui.viewerEngine === "3d" && ui.viewerCompare === "mistake");
       readoutEl.classList.toggle("is-good", ui.viewerEngine === "3d" && ui.viewerCompare === "good");
     }
 
-    const hintEl = document.getElementById("biomech-hint-text");
+    const hintEl = panel.querySelector(".biomech-hint-text");
     if (hintEl) {
       hintEl.innerHTML = `<span class="biomech-hint-desktop">Drag to orbit · Scroll to zoom</span><span class="biomech-hint-touch">Drag sideways to turn · Pinch or ± to zoom</span>`;
     }
 
-    const slot = document.getElementById("biomech-controls-slot");
+    const slot = panel.querySelector(".biomech-controls-slot");
     if (slot) slot.innerHTML = render3DControlsInnerHTML(activeEx);
   }
 
@@ -706,7 +724,8 @@
 
   function mount3DViewerIfPresent() {
     destroy3DViewer();
-    const canvas = document.getElementById("biomech-canvas");
+    const scopeEl = get3DScopeEl();
+    const canvas = scopeEl.querySelector(".biomech-canvas");
     if (!canvas) return;
     const activeEx = D.getExerciseById(profileData.splitMixer.activeExerciseId);
     ui.viewerEngine = "loading";
@@ -722,7 +741,8 @@
       mistakeIdx: ui.viewerMistakeIdx,
       muscleIdx: ui.viewerMuscleIdx,
       onReadout: (txt) => {
-        const el = document.getElementById("biomech-readout");
+        const sc = get3DScopeEl();
+        const el = sc.querySelector(".biomech-readout");
         if (el && ui.viewerEngine === "fallback" && el.textContent !== txt) el.textContent = txt;
       },
       onMuscleSelect: (idx) => {
@@ -747,7 +767,7 @@
         <div class="biomech-canvas-wrap">
           <canvas id="biomech-canvas" class="biomech-canvas" aria-label="3D form guide for ${esc(activeEx.name)}"></canvas>
           <div class="biomech-hud-top">
-            <span class="biomech-hud-pill" id="biomech-readout">${esc(get3DReadoutText(activeEx))}</span>
+            <span class="biomech-hud-pill biomech-readout" id="biomech-readout">${esc(get3DReadoutText(activeEx))}</span>
             <div class="biomech-zoom-group" role="group" aria-label="Zoom and reset view">
               <button type="button" class="biomech-hud-btn" data-3d-zoom="out" aria-label="Zoom out">−</button>
               <button type="button" class="biomech-hud-btn" data-3d-zoom="in" aria-label="Zoom in">+</button>
@@ -755,10 +775,10 @@
             </div>
           </div>
           <div class="biomech-hint-bar">
-            <span class="biomech-hint-pill" id="biomech-hint-text"><span class="biomech-hint-desktop">Drag to orbit · Scroll to zoom</span><span class="biomech-hint-touch">Drag sideways to turn · Pinch or ± to zoom</span></span>
+            <span class="biomech-hint-pill biomech-hint-text" id="biomech-hint-text"><span class="biomech-hint-desktop">Drag to orbit · Scroll to zoom</span><span class="biomech-hint-touch">Drag sideways to turn · Pinch or ± to zoom</span></span>
           </div>
         </div>
-        <div class="biomech-controls" id="biomech-controls-slot">
+        <div class="biomech-controls biomech-controls-slot" id="biomech-controls-slot">
           ${render3DControlsInnerHTML(activeEx)}
         </div>
       </div>
@@ -823,6 +843,17 @@
   }
 
   // ---------- Render: Header & Sidebar Identity ----------
+  function getProfileFavoriteCount() {
+    if (!profileMeta || !profileData) return 0;
+    return D.getAllFavoritesStrict({
+      mode: profileMeta.mode,
+      duration: "all",
+      type: "all",
+      favorites: profileData.favorites,
+      customVideos: profileData.customVideos
+    }).length;
+  }
+
   function renderChrome() {
     if (!profileMeta || !profileData) return;
     const isYouth = profileMeta.mode === "youth";
@@ -839,9 +870,14 @@
       ? `Glass · ${D.SEASONS[document.documentElement.dataset.season]?.label || "Seasonal"}`
       : (profileData.theme === "night" ? "Night OLED" : "Calm Editorial");
 
+    const favCount = getProfileFavoriteCount();
+    const isFavTabActive = ui.view === "home" && profileData.workoutMode === "favorites";
+
     const titles = {
-      home: ["Today", `${profileMeta.displayName} · ${themeSub}`],
-      favorites: ["Favorites", `${(profileData.favorites || []).length} saved for ${profileMeta.displayName}`],
+      home: isFavTabActive
+        ? ["Favorites", `${favCount} saved for ${profileMeta.displayName}`]
+        : ["Today", `${profileMeta.displayName} · ${themeSub}`],
+      favorites: ["Favorites", `${favCount} saved for ${profileMeta.displayName}`],
       tools: ["Tools", "Recovery, Log, Nutrition, Devices & Settings"]
     };
     const [hTitle, hSub] = titles[ui.view] || titles.home;
@@ -849,25 +885,17 @@
     document.getElementById("header-subtitle").textContent = hSub;
 
     const favCountEl = document.getElementById("sidebar-fav-count");
-    if (favCountEl) {
-      const allowedFavs = D.filterWorkoutsStrict({
-        mode: profileMeta.mode,
-        duration: "all",
-        type: "all",
-        favoritesOnly: true,
-        favorites: profileData.favorites,
-        customVideos: profileData.customVideos
-      });
-      favCountEl.textContent = String(allowedFavs.length);
-    }
+    if (favCountEl) favCountEl.textContent = String(favCount);
 
+    const navActiveKey = ui.view === "tools" ? "tools" : (isFavTabActive ? "favorites" : "home");
     document.querySelectorAll("[data-view]").forEach((btn) => {
-      const active = btn.dataset.view === ui.view;
+      const active = btn.dataset.view === navActiveKey;
       btn.classList.toggle("active", active);
       btn.setAttribute("aria-current", active ? "page" : "false");
     });
+    const activePanelId = ui.view === "tools" ? "view-tools" : "view-home";
     document.querySelectorAll(".view-panel").forEach((sec) => {
-      sec.classList.toggle("active", sec.id === `view-${ui.view}`);
+      sec.classList.toggle("active", sec.id === activePanelId);
     });
   }
 
@@ -1860,6 +1888,21 @@
             <input type="file" id="import-backup-file" accept=".json,.csv,application/json,text/csv" class="sr-only">
             <button type="button" class="btn-secondary tall" id="btn-export-csv">Export CSV</button>
           </div>
+
+          <details class="compact-drawer">
+            <summary>
+              <span>Advanced: YouTube Data API v3 Key (${profileData.ytApiKey ? "Saved Locally" : "Optional"})</span>
+              <span>▾</span>
+            </summary>
+            <form id="settings-yt-api-key-form" class="compact-drawer-body">
+              <p class="card-sub" style="margin:0;">Optional: Paste your own YouTube Data API v3 key so "Find More Videos" can fetch fresh embeddable workouts right inside Browse Workouts. Stored only in this browser's localStorage — never uploaded or committed.</p>
+              <input type="password" class="text-input" id="settings-yt-api-key-input" autocomplete="off" spellcheck="false" value="${esc(profileData.ytApiKey || "")}" placeholder="AIza... (local-only key)">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="submit" class="btn-secondary" style="flex:1;">Save Key Locally</button>
+                ${profileData.ytApiKey ? `<button type="button" class="btn-ghost" data-clear-yt-api-key="1">Remove Key</button>` : ""}
+              </div>
+            </form>
+          </details>
         </article>
 
         <!-- 3. Local Device Profiles (Shared iPad) -->
@@ -1922,7 +1965,7 @@
     `;
   }
 
-  // ---------- Option A: Single-Card Home (Today) ----------
+  // ---------- Option A: Browse-First Home, 7-Day Schedule Strip, 3D Guided & Fill Screen ----------
   function getTodayWeekday() {
     const idx = (new Date().getDay() + 6) % 7; // Mon=0..Sun=6
     return D.WEEK_DAYS[idx] || "Mon";
@@ -1946,30 +1989,136 @@
     return map;
   }
 
-  function getResolvedFocus(dayKey) {
-    if (profileData.focusOverride && profileData.focusOverride !== "auto") {
-      return profileData.focusOverride;
-    }
-    const dayPlan = profileData.customWeeklyPlan && profileData.customWeeklyPlan[dayKey];
-    return (dayPlan && dayPlan.focus) || "full";
+  function is3DSessionId(id) {
+    return typeof id === "string" && D.GUIDED_3D_SESSIONS.some((s) => s.id === id);
   }
 
-  function getTodayYouTubePick(focus) {
-    if (ui.activeWorkoutId) {
-      const direct = D.getWorkoutById(ui.activeWorkoutId, profileData.customVideos);
-      if (direct && D.isWorkoutAllowedForMode(direct, profileMeta.mode)) {
-        const list = D.getWorkoutsForFocus(focus, profileMeta.mode, profileMeta.coachPref, profileData.customVideos);
-        return { pick: direct, count: Math.max(1, list.length), list };
-      }
-    }
-    const list = D.getWorkoutsForFocus(focus, profileMeta.mode, profileMeta.coachPref, profileData.customVideos);
-    if (!list.length) return { pick: null, count: 0, list: [] };
-    const idx = Math.abs(Number(profileData.swapIndex) || 0) % list.length;
-    return { pick: list[idx], count: list.length, list };
+  function getActiveHomeMode() {
+    const isYouth = profileMeta && profileMeta.mode === "youth";
+    const m = profileData && profileData.workoutMode;
+    if (["youtube", "3d", "favorites"].includes(m)) return m;
+    return isYouth ? "3d" : "youtube";
   }
 
-  // ---------- Multi-Video Browse Grid & Strict Filters (Shared by Today & Favorites) ----------
+  function setFillScreen(on) {
+    const next = Boolean(on);
+    ui.fillScreen = next;
+    document.body.classList.toggle("has-fill-screen", next);
+    const shell = document.getElementById("active-session-shell");
+    if (shell) shell.classList.toggle("is-fill-screen", next);
+    document.querySelectorAll("[data-toggle-fill-screen]").forEach((btn) => {
+      btn.classList.toggle("active", next);
+      btn.setAttribute("aria-pressed", next ? "true" : "false");
+      btn.textContent = next ? "✕ Exit Fill Screen" : "⛶ Fill Screen";
+    });
+    if (next) {
+      const toast = document.getElementById("undo-toast");
+      if (toast) toast.hidden = true;
+      syncWakeLock(false);
+    }
+    if (ui.guidedActive) {
+      setTimeout(() => { window.dispatchEvent(new Event("resize")); }, 60);
+    }
+  }
+
+  function get3DSessionsForFocus(focusId) {
+    const isYouth = profileMeta && profileMeta.mode === "youth";
+    const pool = D.GUIDED_3D_SESSIONS.filter((s) => D.isWorkoutAllowedForMode(s, profileMeta.mode));
+    const focus = focusId || "full";
+    let matched = pool.filter((s) => {
+      if (focus === "recovery") return s.workoutType === "mobility";
+      if (focus === "core") return s.workoutType === "core";
+      if (focus === "cardio") return s.workoutType === "hiit" || s.id === "g3d-legs-15";
+      if (focus === "upper") return s.id === "g3d-upper-15" || s.id === "g3d-full-20";
+      if (focus === "legs") return s.id === "g3d-legs-15" || s.id === "g3d-youth-split-20";
+      return s.id === "g3d-full-20" || s.id === "g3d-youth-split-20" || s.id === "g3d-full-30";
+    });
+    if (!matched.length) matched = pool;
+    if (isYouth) {
+      matched = matched.slice().sort((a, b) => (a.audience === "youth" ? -1 : 0) - (b.audience === "youth" ? -1 : 0));
+    }
+    return matched;
+  }
+
+  function resolveAssignedWorkoutsForDay(dayKey, preferMode) {
+    const dp = (profileData.customWeeklyPlan && profileData.customWeeklyPlan[dayKey]) || { focus: "full", items: [] };
+    const focus = dp.focus || "full";
+    const swapOff = Math.abs(Number(dp.swapOffset) || 0);
+    const pinned = [];
+
+    if (Array.isArray(dp.items) && dp.items.length) {
+      dp.items.forEach((it) => {
+        if (it.type === "3d") {
+          const s = D.GUIDED_3D_SESSIONS.find((x) => x.id === it.refId);
+          if (s && D.isWorkoutAllowedForMode(s, profileMeta.mode)) pinned.push(s);
+        } else if (it.type === "youtube") {
+          const w = D.getAllWorkouts(profileData.customVideos).find((x) => x.id === it.refId);
+          if (w && D.isWorkoutAllowedForMode(w, profileMeta.mode)) pinned.push(w);
+        }
+      });
+    }
+    if (pinned.length) {
+      return { items: pinned, isPinned: true, focus, canSwap: true };
+    }
+
+    const mode = preferMode || (getActiveHomeMode() === "3d" ? "3d" : "youtube");
+    if (mode === "3d") {
+      const list = get3DSessionsForFocus(focus);
+      return { items: list.length ? [list[swapOff % list.length]] : [], isPinned: false, focus, canSwap: list.length > 1 };
+    }
+
+    const ytList = D.getWorkoutsForFocus(focus, profileMeta.mode, profileMeta.coachPref, profileData.customVideos);
+    if (ytList.length) {
+      return { items: [ytList[swapOff % ytList.length]], isPinned: false, focus, canSwap: ytList.length > 1 };
+    }
+    // Youth mode safety: never pull Adult YouTube videos — seamlessly suggest matching 3D Guided session
+    const g3dList = get3DSessionsForFocus(focus);
+    return { items: g3dList.length ? [g3dList[swapOff % g3dList.length]] : [], isPinned: false, focus, canSwap: g3dList.length > 1 };
+  }
+
+  function render3DSessionPosterSvg(session) {
+    const typeMeta = D.getWorkoutTypeMeta(session.workoutType || session.category);
+    const drillCount = (session.exerciseIds || []).length;
+    const paletteMap = {
+      core:     ["#0F2537", "#1D4E68", "#5EF2D6"],
+      mobility: ["#142A32", "#26595A", "#7EE8C2"],
+      hiit:     ["#271936", "#4B2761", "#F5BC4A"],
+      strength: ["#0F1E36", "#1D3B66", "#5EF2D6"]
+    };
+    const [c1, c2, acc] = paletteMap[session.workoutType] || paletteMap.strength;
+    return `
+      <svg class="browse-3d-svg" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="g3d-${esc(session.id)}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${c1}"/>
+            <stop offset="100%" stop-color="${c2}"/>
+          </linearGradient>
+          <radialGradient id="glow-${esc(session.id)}" cx="50%" cy="46%" r="48%">
+            <stop offset="0%" stop-color="${acc}" stop-opacity="0.30"/>
+            <stop offset="100%" stop-color="${acc}" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="640" height="360" fill="url(#g3d-${esc(session.id)})"/>
+        <rect width="640" height="360" fill="url(#glow-${esc(session.id)})"/>
+        <ellipse cx="320" cy="272" rx="150" ry="26" fill="none" stroke="${acc}" stroke-opacity="0.28" stroke-width="2"/>
+        <ellipse cx="320" cy="272" rx="92" ry="15" fill="${acc}" fill-opacity="0.12"/>
+        <!-- Minimalist 3D athletic figure silhouette -->
+        <circle cx="320" cy="96" r="20" fill="${acc}" fill-opacity="0.9"/>
+        <path d="M320 122 L320 192 M276 144 L320 136 L364 144 M320 192 L292 256 M320 192 L348 256" stroke="#F4F8FD" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="276" cy="144" r="6" fill="${acc}"/>
+        <circle cx="364" cy="144" r="6" fill="${acc}"/>
+        <circle cx="292" cy="256" r="6" fill="${acc}"/>
+        <circle cx="348" cy="256" r="6" fill="${acc}"/>
+        <rect x="20" y="18" width="128" height="30" rx="15" fill="rgba(7,12,22,0.72)" stroke="${acc}" stroke-opacity="0.45"/>
+        <text x="84" y="38" fill="${acc}" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="800" text-anchor="middle">3D · ${drillCount} DRILLS</text>
+        <text x="616" y="338" fill="rgba(244,248,253,0.72)" font-family="system-ui,-apple-system,sans-serif" font-size="13" font-weight="700" text-anchor="end">${esc(typeMeta.label.toUpperCase())}</text>
+      </svg>
+    `;
+  }
+
+  // ---------- Unified Multi-Video & 3D Guided Browse Grid (YouTube | 3D Guided | Favorites) ----------
   function renderWorkoutCardHTML(w) {
+    if (w && w.source === "3d") return render3DSessionCardHTML(w);
     const isFav = profileData.favorites.includes(w.id);
     const typeMeta = D.getWorkoutTypeMeta(w.workoutType || w.category);
     const bullets = Array.isArray(w.exercises) && w.exercises.length
@@ -2005,38 +2154,109 @@
     `;
   }
 
-  function renderWorkoutBrowserSectionHTML(scope) {
-    const isFavScope = scope === "favorites";
-    const activeDur = isFavScope ? ui.favDuration : ui.browseDuration;
-    const activeType = isFavScope ? ui.favType : ui.browseType;
+  function render3DSessionCardHTML(s) {
+    const isFav = profileData.favorites.includes(s.id);
+    const typeMeta = D.getWorkoutTypeMeta(s.workoutType || s.category);
+    const bullets = Array.isArray(s.exercises) && s.exercises.length ? s.exercises.slice(0, 5) : [];
 
-    const filtered = D.filterWorkoutsStrict({
-      mode: profileMeta.mode,
-      duration: activeDur,
-      type: activeType,
-      favoritesOnly: isFavScope,
-      favorites: profileData.favorites,
-      customVideos: profileData.customVideos
-    });
+    return `
+      <article class="browse-card browse-card-3d" data-preview-workout="${esc(s.id)}" tabindex="0" role="button" aria-label="Preview 3D session: ${esc(s.title)}">
+        <div class="browse-thumb-wrap browse-3d-thumb-wrap">
+          ${render3DSessionPosterSvg(s)}
+          <div class="browse-thumb-badges">
+            <span class="browse-badge-dark">${s.minutes} min</span>
+            <span class="browse-badge-accent">${esc(typeMeta.label)}</span>
+          </div>
+          <button type="button" class="browse-fav-btn${isFav ? " active" : ""}" data-toggle-fav="${esc(s.id)}" aria-label="${isFav ? "Remove from Favorites" : "Add to Favorites"}" aria-pressed="${isFav ? "true" : "false"}">
+            ${isFav ? "♥" : "♡"}
+          </button>
+        </div>
+        <div class="browse-card-body">
+          <div class="browse-channel-row">
+            <span class="browse-channel-name">${esc(s.creator || "3D Guided")}</span>
+            <span class="browse-top10-dot">3D Model</span>
+          </div>
+          <h3 class="browse-card-title">${esc(s.title)}</h3>
+          <ul class="browse-exercise-list">
+            ${bullets.map((b) => `<li>${esc(b)}</li>`).join("")}
+          </ul>
+          <div class="browse-card-footer">
+            <span class="browse-preview-cta">Preview 3D &amp; Breakdown →</span>
+          </div>
+        </div>
+      </article>
+    `;
+  }
+
+  function getBrowseFilterState(scope) {
+    if (scope === "favorites") return { duration: ui.favDuration, type: ui.favType };
+    if (scope === "3d") return { duration: ui.browse3dDuration, type: ui.browse3dType };
+    return { duration: ui.browseDuration, type: ui.browseType };
+  }
+
+  function renderBrowseSectionHTML(scope) {
+    const isFavScope = scope === "favorites";
+    const is3DScope = scope === "3d";
+    const isYTScope = scope === "youtube";
+    const { duration: activeDur, type: activeType } = getBrowseFilterState(scope);
+
+    let filtered = [];
+    if (isFavScope) {
+      filtered = D.getAllFavoritesStrict({
+        mode: profileMeta.mode,
+        duration: activeDur,
+        type: activeType,
+        favorites: profileData.favorites,
+        customVideos: profileData.customVideos
+      });
+    } else if (is3DScope) {
+      filtered = D.filter3DSessionsStrict({
+        mode: profileMeta.mode,
+        duration: activeDur,
+        type: activeType
+      });
+    } else {
+      filtered = D.filterWorkoutsStrict({
+        mode: profileMeta.mode,
+        duration: activeDur,
+        type: activeType,
+        favoritesOnly: false,
+        favorites: profileData.favorites,
+        customVideos: profileData.customVideos
+      });
+    }
 
     const durLabel = activeDur === "all" ? "" : `${activeDur} min`;
     const typeLabel = activeType === "all" ? "" : D.getWorkoutTypeMeta(activeType).label;
     const comboDesc = [durLabel, typeLabel].filter(Boolean).join(" • ");
+    const findMoreUrl = D.buildFindMoreYouTubeUrl({ duration: activeDur, type: activeType, mode: profileMeta.mode });
+    const hasApiKey = Boolean(profileData.ytApiKey && profileData.ytApiKey.trim());
+    const heading = isFavScope ? "Your Saved Favorites" : (is3DScope ? "Browse 3D Guided Workouts" : "Browse Workouts");
+    const unitNoun = is3DScope ? (filtered.length === 1 ? "3D session" : "3D sessions") : (isFavScope ? (filtered.length === 1 ? "saved workout" : "saved workouts") : (filtered.length === 1 ? "video" : "videos"));
+    const customDefaultDur = activeDur !== "all" ? Number(activeDur) : 20;
+    const customDefaultType = activeType !== "all" ? activeType : "strength";
+
+    const findMoreButtonHTML = isYTScope ? (
+      hasApiKey
+        ? `<button type="button" class="btn-secondary find-more-btn" data-fetch-yt-api="1" ${ui.ytApiBusy ? "disabled" : ""}>${ui.ytApiBusy ? "Searching…" : "🔍 Find More Videos"}</button>`
+        : `<a href="${esc(findMoreUrl)}" target="_blank" rel="noopener noreferrer" class="btn-secondary find-more-btn" data-find-more-open-drawer="1">🔍 Find More Videos ↗</a>`
+    ) : "";
 
     return `
-      <section class="browse-section" aria-label="${isFavScope ? "Saved Favorites Browser" : "Browse Workout Videos"}">
+      <section class="browse-section" id="browse-workouts-section" aria-label="${esc(heading)}">
         <div class="browse-header-row">
           <div>
-            <h2 class="card-title" style="font-size:19px;">${isFavScope ? "Your Saved Favorites" : "Browse Workouts"}</h2>
+            <h2 class="card-title" style="font-size:20px;">${esc(heading)}</h2>
             <p class="card-sub" style="margin:2px 0 0;">
-              ${filtered.length} ${filtered.length === 1 ? "video" : "videos"}${comboDesc ? ` matching ${esc(comboDesc)}` : ""} · Tap any card to preview
+              ${filtered.length} ${unitNoun}${comboDesc ? ` matching ${esc(comboDesc)}` : ""} · Tap any card to preview
             </p>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <div class="browse-header-actions">
             ${(activeDur !== "all" || activeType !== "all") ? `
               <button type="button" class="btn-ghost" data-clear-browse-filters="${scope}">Clear Filters</button>
             ` : ""}
-            ${!isFavScope ? `
+            ${findMoreButtonHTML}
+            ${isYTScope ? `
               <button type="button" class="btn-secondary" data-toggle-add-custom="1" aria-expanded="${ui.addCustomOpen ? "true" : "false"}">
                 ${ui.addCustomOpen ? "Close Custom Form" : "+ Add Custom URL"}
               </button>
@@ -2044,9 +2264,12 @@
           </div>
         </div>
 
-        ${!isFavScope && ui.addCustomOpen ? `
+        ${isYTScope && ui.addCustomOpen ? `
           <form id="browse-add-custom-form" class="card custom-video-form">
-            <div class="card-title" style="font-size:16px;">Add Custom YouTube Workout</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <div class="card-title" style="font-size:16px;">Add Custom YouTube Workout</div>
+              <a href="${esc(findMoreUrl)}" target="_blank" rel="noopener noreferrer" class="btn-ghost">Open YouTube Search ↗</a>
+            </div>
             <div class="form-grid-2">
               <div class="field-group">
                 <label class="field-label" for="custom-yt-url">YouTube URL</label>
@@ -2059,13 +2282,13 @@
               <div class="field-group">
                 <label class="field-label" for="custom-yt-duration">Duration</label>
                 <select id="custom-yt-duration" class="select-input">
-                  ${D.DURATION_FILTERS.filter((d) => d.id !== "all").map((d) => `<option value="${d.id}" ${d.id === 20 ? "selected" : ""}>${d.label}</option>`).join("")}
+                  ${D.DURATION_FILTERS.filter((d) => d.id !== "all").map((d) => `<option value="${d.id}" ${d.id === customDefaultDur ? "selected" : ""}>${d.label}</option>`).join("")}
                 </select>
               </div>
               <div class="field-group">
                 <label class="field-label" for="custom-yt-type">Workout Type</label>
                 <select id="custom-yt-type" class="select-input">
-                  ${D.TYPE_FILTERS.filter((t) => t.id !== "all").map((t) => `<option value="${t.id}">${t.label}</option>`).join("")}
+                  ${D.TYPE_FILTERS.filter((t) => t.id !== "all").map((t) => `<option value="${t.id}" ${t.id === customDefaultType ? "selected" : ""}>${t.label}</option>`).join("")}
                 </select>
               </div>
             </div>
@@ -2078,6 +2301,33 @@
               <button type="button" class="btn-secondary tall" data-toggle-add-custom="1">Cancel</button>
             </div>
           </form>
+        ` : ""}
+
+        ${isYTScope && (ui.ytApiError || ui.ytApiResults.length) ? `
+          <div class="card find-more-results">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <strong style="font-size:14px;">YouTube API Search Results${comboDesc ? ` (${esc(comboDesc)})` : ""}</strong>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <a href="${esc(findMoreUrl)}" target="_blank" rel="noopener noreferrer" class="btn-ghost">Open on YouTube ↗</a>
+                <button type="button" class="btn-ghost" data-clear-yt-api-results="1">Dismiss</button>
+              </div>
+            </div>
+            ${ui.ytApiError ? `<p class="card-sub" style="margin:0;color:var(--status-warn);">${esc(ui.ytApiError)}</p>` : ""}
+            ${ui.ytApiResults.length ? `
+              <div class="find-more-grid">
+                ${ui.ytApiResults.map((item, idx) => `
+                  <div class="find-more-item">
+                    <img src="${ytThumb(item.ytId)}" alt="${esc(item.title)}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackPosterSvg(item.title)}';">
+                    <div class="find-more-item-body">
+                      <div class="find-more-item-channel">${esc(item.creator)}</div>
+                      <div class="find-more-item-title">${esc(item.title)}</div>
+                      <button type="button" class="btn-secondary" data-add-yt-api-result="${idx}" style="min-height:40px;">+ Add &amp; Preview</button>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+            ` : ""}
+          </div>
         ` : ""}
 
         <!-- Strict Duration Filter Chips (44px+ tap target) -->
@@ -2111,19 +2361,22 @@
             <div style="font-size:16px;font-weight:800;">
               ${isFavScope && activeDur === "all" && activeType === "all"
                 ? "No saved favorites yet"
-                : `No ${comboDesc ? `${esc(comboDesc)} ` : ""}videos found`}
+                : `No ${comboDesc ? `${esc(comboDesc)} ` : ""}${is3DScope ? "3D sessions" : "workouts"} found`}
             </div>
             <p class="card-sub" style="margin:0;">
               ${isFavScope && activeDur === "all" && activeType === "all"
-                ? "Tap the ♡ heart icon on any workout card to build your personal favorites list."
-                : "Strict filtering only shows exact duration and workout type matches. Clear filters or add a custom YouTube link."}
+                ? "Tap the ♡ heart icon on any YouTube or 3D Guided card to save your favorites for this profile."
+                : "Strict filtering only shows exact duration and workout type matches. Clear filters or find more videos on YouTube."}
             </p>
             <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
               ${(activeDur !== "all" || activeType !== "all") ? `
                 <button type="button" class="btn-primary" style="width:auto;min-width:170px;" data-clear-browse-filters="${scope}">Clear Filters</button>
               ` : `
-                <button type="button" class="btn-primary" style="width:auto;min-width:170px;" data-view="home">Browse Workouts</button>
+                <button type="button" class="btn-primary" style="width:auto;min-width:170px;" data-home-mode="${profileMeta.mode === "youth" ? "3d" : "youtube"}">Browse Workouts</button>
               `}
+              ${isYTScope ? `
+                <a href="${esc(findMoreUrl)}" target="_blank" rel="noopener noreferrer" class="btn-secondary tall" data-find-more-open-drawer="1" style="text-decoration:none;">🔍 Find More on YouTube ↗</a>
+              ` : ""}
             </div>
           </div>
         `}
@@ -2131,41 +2384,119 @@
     `;
   }
 
-  // ---------- Preview & Select Modal ----------
+  // ---------- Unified Preview & Select Modal (Supports BOTH YouTube & 3D Guided) ----------
   function openPreviewModal(workoutId, preserveTimestamp) {
-    const w = D.getWorkoutById(workoutId, profileData.customVideos);
-    if (!w) return;
-    ui.previewWorkoutId = w.id;
+    const is3D = is3DSessionId(workoutId);
+    const item = is3D ? D.get3DSessionById(workoutId) : D.getWorkoutById(workoutId, profileData.customVideos);
+    if (!item) return;
+
+    ui.previewWorkoutId = item.id;
     const modal = document.getElementById("preview-modal");
     const box = document.getElementById("preview-modal-content");
     if (!modal || !box) return;
 
-    const isFav = profileData.favorites.includes(w.id);
-    const typeMeta = D.getWorkoutTypeMeta(w.workoutType || w.category);
-    const startSec = typeof preserveTimestamp === "number" ? preserveTimestamp : (w.minutes <= 10 ? 20 : 45);
+    const isFav = profileData.favorites.includes(item.id);
+    const typeMeta = D.getWorkoutTypeMeta(item.workoutType || item.category);
+    const bd = item.breakdown || { warmup: "2–3 min warm-up", main: item.cues || "Main workout", cooldown: "2 min cool-down" };
+    const exercises = Array.isArray(item.exercises) && item.exercises.length ? item.exercises : [item.cues || "Guided workout"];
+    const activeDay = getActiveDayKey();
+
+    if (ui.ytPreviewPlayer) { try { ui.ytPreviewPlayer.destroy(); } catch (_) {} ui.ytPreviewPlayer = null; }
+
+    const assignDayHTML = `
+      <div class="preview-assign-row">
+        <span class="field-label" style="margin:0;">Schedule on 7-Day Strip:</span>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <select id="preview-assign-day-select" class="select-input" aria-label="Choose day of week" style="width:auto;min-height:42px;padding:6px 12px;">
+            ${D.WEEK_DAYS.map((d) => `<option value="${d}"${d === activeDay ? " selected" : ""}>${d}</option>`).join("")}
+          </select>
+          <button type="button" class="btn-secondary" data-assign-preview-day="${esc(item.id)}" style="min-height:42px;">Assign to Day</button>
+        </div>
+      </div>
+    `;
+
+    if (is3D) {
+      destroy3DViewer();
+      const drillIds = Array.isArray(item.exerciseIds) && item.exerciseIds.length ? item.exerciseIds : ["squat"];
+      if (!drillIds.includes(profileData.splitMixer.activeExerciseId)) {
+        profileData.splitMixer.activeExerciseId = drillIds[0];
+        resetViewerTransientState();
+      }
+
+      box.innerHTML = `
+        <div class="preview-header">
+          <div>
+            <div class="today-card-badges" style="margin-bottom:6px;">
+              <span class="badge accent">${item.minutes} min</span>
+              <span class="badge">${esc(typeMeta.label)}</span>
+              <span class="badge">3D Guided · ${drillIds.length} drills</span>
+            </div>
+            <h2 class="card-title" id="preview-heading" style="font-size:20px;">${esc(item.title)}</h2>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button type="button" class="fav-btn${isFav ? " active" : ""}" data-toggle-fav="${esc(item.id)}" aria-label="${isFav ? "Remove from Favorites" : "Save to Favorites"}" title="Save Favorite">
+              ${isFav ? "♥" : "♡"}
+            </button>
+            <button type="button" class="icon-btn" data-close-preview="1" aria-label="Close preview">×</button>
+          </div>
+        </div>
+
+        ${render3DPanelHTML(false)}
+
+        <div class="pill-scroll-row" aria-label="Session 3D drills">
+          ${drillIds.map((exId, idx) => {
+            const ex = D.getExerciseById(exId);
+            const active = ex.id === profileData.splitMixer.activeExerciseId;
+            return `<button type="button" class="pill-btn${active ? " active" : ""}" data-select-ex="${esc(ex.id)}">${idx + 1}. ${esc(ex.name.split(" ").slice(-2).join(" "))}</button>`;
+          }).join("")}
+        </div>
+
+        <div class="preview-breakdown-card">
+          <div class="field-label" style="margin-bottom:8px;">3D Session Breakdown</div>
+          <ul class="preview-breakdown-list">
+            <li><strong>Warm-Up:</strong> ${esc(bd.warmup)}</li>
+            <li><strong>Main Workout:</strong> ${esc(bd.main)}</li>
+            <li><strong>Cool-Down:</strong> ${esc(bd.cooldown)}</li>
+          </ul>
+          <div class="field-label" style="margin:10px 0 6px;">Included Drills</div>
+          <ul class="browse-exercise-list">
+            ${exercises.map((txt) => `<li>${esc(txt)}</li>`).join("")}
+          </ul>
+        </div>
+
+        ${assignDayHTML}
+
+        <div class="preview-actions">
+          <button type="button" class="btn-secondary tall" data-close-preview="1">← Back to Selection</button>
+          <button type="button" class="btn-primary" data-select-preview-3d="${esc(item.id)}">▶ Select as Workout (${item.minutes} min)</button>
+        </div>
+      `;
+
+      modal.hidden = false;
+      mount3DViewerIfPresent();
+      return;
+    }
+
+    const startSec = typeof preserveTimestamp === "number" ? preserveTimestamp : (item.minutes <= 10 ? 20 : 45);
     ui.ytStartOffset = startSec;
-    const embedUrl = buildYouTubeEmbedUrl(w.ytId, {
+    const embedUrl = buildYouTubeEmbedUrl(item.ytId, {
       musicMode: Boolean(profileData.musicMode),
       startSec,
       autoplay: typeof preserveTimestamp === "number"
     });
-    const bd = w.breakdown || { warmup: "2–3 min warm-up", main: w.cues || "Main workout", cooldown: "2 min cool-down" };
-    const exercises = Array.isArray(w.exercises) && w.exercises.length ? w.exercises : [w.cues || "Guided workout"];
-
-    if (ui.ytPreviewPlayer) { try { ui.ytPreviewPlayer.destroy(); } catch (_) {} ui.ytPreviewPlayer = null; }
 
     box.innerHTML = `
       <div class="preview-header">
         <div>
           <div class="today-card-badges" style="margin-bottom:6px;">
-            <span class="badge accent">${w.minutes} min</span>
+            <span class="badge accent">${item.minutes} min</span>
             <span class="badge">${esc(typeMeta.label)}</span>
-            <span class="badge">${esc(w.creator)}</span>
+            <span class="badge">${esc(item.creator)}</span>
           </div>
-          <h2 class="card-title" id="preview-heading" style="font-size:20px;">${esc(w.title)}</h2>
+          <h2 class="card-title" id="preview-heading" style="font-size:20px;">${esc(item.title)}</h2>
         </div>
         <div style="display:flex;gap:8px;align-items:center;">
-          <button type="button" class="fav-btn${isFav ? " active" : ""}" data-toggle-fav="${esc(w.id)}" aria-label="${isFav ? "Remove from Favorites" : "Save to Favorites"}" title="Save Favorite">
+          <button type="button" class="fav-btn${isFav ? " active" : ""}" data-toggle-fav="${esc(item.id)}" aria-label="${isFav ? "Remove from Favorites" : "Save to Favorites"}" title="Save Favorite">
             ${isFav ? "♥" : "♡"}
           </button>
           <button type="button" class="icon-btn" data-close-preview="1" aria-label="Close preview">×</button>
@@ -2173,7 +2504,7 @@
       </div>
 
       <div class="video-stage preview-video-stage">
-        <iframe id="preview-yt-iframe" src="${embedUrl}" title="Preview: ${esc(w.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        <iframe id="preview-yt-iframe" src="${embedUrl}" title="Preview: ${esc(item.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
       </div>
 
       ${renderMusicModeControlsHTML("preview")}
@@ -2187,13 +2518,15 @@
         </ul>
         <div class="field-label" style="margin:10px 0 6px;">Exercises &amp; Segments</div>
         <ul class="browse-exercise-list">
-          ${exercises.map((item) => `<li>${esc(item)}</li>`).join("")}
+          ${exercises.map((txt) => `<li>${esc(txt)}</li>`).join("")}
         </ul>
       </div>
 
+      ${assignDayHTML}
+
       <div class="preview-actions">
         <button type="button" class="btn-secondary tall" data-close-preview="1">← Back to Selection</button>
-        <button type="button" class="btn-primary" data-select-preview-workout="${esc(w.id)}">▶ Select as Workout (${w.minutes} min)</button>
+        <button type="button" class="btn-primary" data-select-preview-workout="${esc(item.id)}">▶ Select as Workout (${item.minutes} min)</button>
       </div>
     `;
 
@@ -2203,341 +2536,389 @@
   }
 
   function closePreviewModal() {
+    const was3D = is3DSessionId(ui.previewWorkoutId);
     ui.previewWorkoutId = null;
     if (ui.ytPreviewPlayer) { try { ui.ytPreviewPlayer.destroy(); } catch (_) {} ui.ytPreviewPlayer = null; }
+    if (was3D) destroy3DViewer();
     const modal = document.getElementById("preview-modal");
     const box = document.getElementById("preview-modal-content");
     if (box) box.innerHTML = "";
     if (modal) modal.hidden = true;
+    if (was3D && ui.guidedActive) {
+      mount3DViewerIfPresent();
+    }
   }
 
-  function renderFavoritesView() {
-    const el = document.getElementById("view-favorites");
-    if (!el) return;
-    el.innerHTML = `
-      <div class="browse-page-wrap">
-        ${renderWorkoutBrowserSectionHTML("favorites")}
-      </div>
+  function startWorkoutItem(itemId) {
+    if (is3DSessionId(itemId)) {
+      const s = D.get3DSessionById(itemId);
+      closePreviewModal();
+      profileData.workoutMode = "3d";
+      ui.lastBrowseMode = "3d";
+      ui.active3DSessionId = s.id;
+      if (s.exerciseIds && s.exerciseIds.length) {
+        profileData.splitMixer.activeExerciseId = s.exerciseIds[0];
+        resetViewerTransientState();
+      }
+      ui.view = "home";
+      ui.playerActive = false;
+      ui.guidedActive = true;
+      ui.fillScreen = false;
+      document.body.classList.remove("has-fill-screen");
+      ui.timerSeconds = 0;
+      destroyYouTubePlayerHandles();
+      if (DEV.bt.connected) DEV.resetBluetoothSessionStats();
+      startTimer();
+      persistProfile();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    const w = D.getWorkoutById(itemId, profileData.customVideos);
+    if (!w) return;
+    closePreviewModal();
+    profileData.workoutMode = "youtube";
+    ui.lastBrowseMode = "youtube";
+    profileData.selectedWorkoutId = w.id;
+    ui.activeWorkoutId = w.id;
+    ui.view = "home";
+    ui.ytStartOffset = 0;
+    ui.playerActive = true;
+    ui.guidedActive = false;
+    ui.fillScreen = false;
+    document.body.classList.remove("has-fill-screen");
+    ui.timerSeconds = 0;
+    if (DEV.bt.connected) DEV.resetBluetoothSessionStats();
+    startTimer();
+    persistProfile();
+    renderAll();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function fetchYouTubeApiVideos() {
+    const apiKey = (profileData && profileData.ytApiKey || "").trim();
+    if (!apiKey) return;
+    const { duration, type } = getBrowseFilterState("youtube");
+    const parts = [];
+    if (duration && duration !== "all") parts.push(`${duration} min`);
+    if (type && type !== "all") parts.push(D.getWorkoutTypeMeta(type).label.toLowerCase());
+    if (profileMeta.mode === "youth") parts.push("youth beginner bodyweight");
+    parts.push("workout follow along");
+    const q = parts.join(" ");
+
+    ui.ytApiBusy = true;
+    ui.ytApiError = "";
+    renderOptionAHome();
+
+    try {
+      const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=6&q=${encodeURIComponent(q)}&key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url);
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`YouTube API returned ${res.status}${errText.includes("quota") ? " (quota exceeded)" : ""}.`);
+      }
+      const data = await res.json();
+      const items = Array.isArray(data.items) ? data.items : [];
+      ui.ytApiResults = items
+        .filter((it) => it && it.id && it.id.videoId && it.snippet)
+        .map((it) => ({
+          ytId: it.id.videoId,
+          title: it.snippet.title || "YouTube Workout",
+          creator: it.snippet.channelTitle || "YouTube",
+          description: it.snippet.description || ""
+        }));
+      if (!ui.ytApiResults.length) {
+        ui.ytApiError = "No embeddable videos returned for those filters. Try opening YouTube Search directly.";
+      }
+    } catch (err) {
+      ui.ytApiError = `${err && err.message ? err.message : "Could not reach YouTube API."} You can still use Open on YouTube ↗ and paste any link.`;
+    } finally {
+      ui.ytApiBusy = false;
+      renderOptionAHome();
+    }
+  }
+
+  // ---------- Active Workout Player (ONLY shown when a workout is actively running; supports Fill Screen) ----------
+  function renderActiveWorkoutPlayerHTML() {
+    const btSnap = DEV.getBluetoothSnapshot();
+
+    if (ui.playerActive) {
+      const w = D.getWorkoutById(ui.activeWorkoutId || profileData.selectedWorkoutId, profileData.customVideos);
+      const isFav = profileData.favorites.includes(w.id);
+      const typeMeta = D.getWorkoutTypeMeta(w.workoutType || w.category);
+      const musicOn = Boolean(profileData.musicMode);
+      const embedUrl = buildYouTubeEmbedUrl(w.ytId, {
+        musicMode: musicOn,
+        startSec: ui.ytStartOffset || 0,
+        autoplay: true
+      });
+      if (ui.ytPlayer) {
+        try { ui.ytPlayer.destroy(); } catch (_) {}
+        ui.ytPlayer = null;
+      }
+
+      return `
+        <section class="card active-player-shell${ui.fillScreen ? " is-fill-screen" : ""}" id="active-session-shell" aria-label="Active Workout Session">
+          <div class="active-player-header">
+            <div class="today-card-badges">
+              <span class="badge accent">LIVE · ${w.minutes} min</span>
+              <span class="badge">${esc(typeMeta.label)}</span>
+              <span class="badge">${esc(w.creator)}</span>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button type="button" class="fav-btn${isFav ? " active" : ""}" data-toggle-fav="${esc(w.id)}" aria-label="${isFav ? "Remove from Favorites" : "Save to Favorites"}">${isFav ? "♥" : "♡"}</button>
+              <button type="button" class="btn-secondary" data-stop-player="1" style="min-height:40px;">Close</button>
+            </div>
+          </div>
+
+          <h2 class="active-player-title">${esc(w.title)}</h2>
+
+          <div class="video-stage active-video-stage">
+            <iframe id="active-yt-iframe" src="${embedUrl}" title="${esc(w.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+          </div>
+
+          <!-- Compact Floating Overlay Bar in Fill Screen / Docked Control Bar in Normal View -->
+          <div class="active-player-overlay-bar" id="active-player-overlay-bar">
+            <div class="overlay-bar-left">
+              <button type="button" class="fill-screen-btn${ui.fillScreen ? " active" : ""}" data-toggle-fill-screen="1" aria-pressed="${ui.fillScreen ? "true" : "false"}">
+                ${ui.fillScreen ? "✕ Exit Fill Screen" : "⛶ Fill Screen"}
+              </button>
+              <span class="session-timer-clock tabular" id="live-timer-clock">${formatTimer(ui.timerSeconds)}</span>
+              ${btSnap.connected && btSnap.currentBpm ? `<span class="badge accent">♥ ${btSnap.currentBpm} BPM</span>` : ""}
+            </div>
+            <div class="overlay-bar-right">
+              <button type="button" class="music-mode-btn compact${musicOn ? " active" : ""}" data-toggle-music-mode="active" aria-pressed="${musicOn ? "true" : "false"}">
+                <span aria-hidden="true">🎵</span>
+                <span>Music: ${musicOn ? "ON" : "OFF"}</span>
+              </button>
+              <button type="button" class="wake-lock-btn${ui.manualWakeLock ? " active" : ""}" data-toggle-wake-lock="1" aria-pressed="${ui.manualWakeLock ? "true" : "false"}">
+                <span class="wake-lock-icon" aria-hidden="true">☀</span>
+                <span class="wake-lock-label">${ui.manualWakeLock ? "Screen Awake ON" : "Keep Awake"}</span>
+              </button>
+              <button type="button" class="btn-secondary" data-timer-toggle="1">${ui.timerRunning ? "Pause" : "Resume"}</button>
+              <button type="button" class="btn-primary overlay-done-btn" data-complete-home-yt="${esc(w.id)}">✓ Done</button>
+            </div>
+          </div>
+
+          ${musicOn ? `
+            <div class="music-mode-badge active-player-extra" role="status">
+              Video muted • Captions ON — play YouTube Music in background
+              ${sanitizeExternalUrl(profileData.musicPlaylistUrl)
+                ? ` · <a href="${esc(sanitizeExternalUrl(profileData.musicPlaylistUrl))}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">Open My Playlist ↗</a>`
+                : ` · <a href="https://music.youtube.com" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">YouTube Music ↗</a>`}
+            </div>
+          ` : `
+            <div class="card-sub active-player-extra" style="margin:0;">Tip: Use <strong>Fill Screen</strong> instead of native fullscreen so Keep Awake stays active on iPad &amp; iPhone.</div>
+          `}
+        </section>
+      `;
+    }
+
+    if (ui.guidedActive) {
+      const s = D.get3DSessionById(ui.active3DSessionId || (profileMeta.mode === "youth" ? "g3d-youth-split-20" : "g3d-full-20"));
+      const isFav = profileData.favorites.includes(s.id);
+      const isYouthSplit = profileMeta.mode === "youth" || s.id === "g3d-youth-split-20";
+      const drillList = isYouthSplit
+        ? D.buildSplitQueue(profileData.splitMixer.mode, profileData.splitMixer.swapOrder)
+        : (s.exerciseIds || []).map((id) => D.getExerciseById(id));
+      if (drillList.length && !drillList.some((e) => e.id === profileData.splitMixer.activeExerciseId)) {
+        profileData.splitMixer.activeExerciseId = drillList[0].id;
+      }
+      const doneSet = new Set(profileData.splitMixer.completedIds || []);
+
+      return `
+        <section class="card active-player-shell${ui.fillScreen ? " is-fill-screen" : ""}" id="active-session-shell" aria-label="Active 3D Guided Session">
+          <div class="active-player-header">
+            <div class="today-card-badges">
+              <span class="badge accent">3D GUIDED · ${s.minutes} min</span>
+              <span class="badge">${drillList.length} drills</span>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button type="button" class="fav-btn${isFav ? " active" : ""}" data-toggle-fav="${esc(s.id)}" aria-label="${isFav ? "Remove from Favorites" : "Save to Favorites"}">${isFav ? "♥" : "♡"}</button>
+              <button type="button" class="btn-secondary" data-stop-guided="1" style="min-height:40px;">Close</button>
+            </div>
+          </div>
+
+          <h2 class="active-player-title">${esc(s.title)}</h2>
+
+          ${render3DPanelHTML(false)}
+
+          <div class="active-player-overlay-bar" id="active-player-overlay-bar">
+            <div class="overlay-bar-left">
+              <button type="button" class="fill-screen-btn${ui.fillScreen ? " active" : ""}" data-toggle-fill-screen="1" aria-pressed="${ui.fillScreen ? "true" : "false"}">
+                ${ui.fillScreen ? "✕ Exit Fill Screen" : "⛶ Fill Screen"}
+              </button>
+              <span class="session-timer-clock tabular" id="live-timer-clock">${formatTimer(ui.timerSeconds)}</span>
+              ${btSnap.connected && btSnap.currentBpm ? `<span class="badge accent">♥ ${btSnap.currentBpm} BPM</span>` : ""}
+            </div>
+            <div class="overlay-bar-right">
+              <button type="button" class="wake-lock-btn${ui.manualWakeLock ? " active" : ""}" data-toggle-wake-lock="1" aria-pressed="${ui.manualWakeLock ? "true" : "false"}">
+                <span class="wake-lock-icon" aria-hidden="true">☀</span>
+                <span class="wake-lock-label">${ui.manualWakeLock ? "Screen Awake ON" : "Keep Awake"}</span>
+              </button>
+              <button type="button" class="btn-secondary" data-timer-toggle="1">${ui.timerRunning ? "Pause" : "Resume"}</button>
+              <button type="button" class="btn-primary overlay-done-btn" data-complete-guided="${s.minutes}">✓ Done</button>
+            </div>
+          </div>
+
+          <div class="active-player-extra">
+            ${isYouthSplit ? renderSplitMixerHTML() : `
+              <div class="guided-queue-box">
+                <div class="field-label" style="margin-bottom:6px;">Session 3D Drill Playlist</div>
+                <div class="split-queue">
+                  ${drillList.map((ex, i) => {
+                    const isActive = ex.id === profileData.splitMixer.activeExerciseId;
+                    const isDone = doneSet.has(ex.id);
+                    return `
+                      <div class="split-block${isActive ? " active" : ""}">
+                        <button type="button" class="check-box${isDone ? " done" : ""}" style="width:24px;height:24px;border-radius:7px;" data-split-check="${ex.id}" aria-label="Mark ${esc(ex.name)} complete">
+                          ${isDone ? "✓" : ""}
+                        </button>
+                        <button type="button" class="split-block-btn" data-select-ex="${ex.id}">
+                          <div style="font-size:14px;font-weight:700;">${i + 1}. ${esc(ex.name)}</div>
+                          <div style="font-size:12px;color:var(--text-muted);">${esc(ex.setsReps)}</div>
+                        </button>
+                        <span class="badge ${isActive ? "accent" : ""}">${isActive ? "3D" : "View"}</span>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+            `}
+          </div>
+        </section>
+      `;
+    }
+
+    return "";
+  }
+
+  // ---------- Upgraded 7-Day Schedule Strip (Shows Assigned Workout + Expandable Day Cards) ----------
+  function renderWeekStripHTML(mode) {
+    const todayDay = getTodayWeekday();
+    const activeDay = getActiveDayKey();
+    const weekDates = getWeekDateMap();
+    const doneDates = new Set((profileData.sessions || []).map((s) => s.date));
+    const preferMode = mode === "3d" ? "3d" : "youtube";
+    const activeAssigned = resolveAssignedWorkoutsForDay(activeDay, preferMode);
+    const activePrimary = activeAssigned.items[0] || null;
+    const activeFocusMeta = D.getFocusMeta(activeAssigned.focus);
+
+    return `
+      <section class="week-strip-card" aria-label="7-Day Week Schedule">
+        <div class="week-strip-grid">
+          ${D.WEEK_DAYS.map((day) => {
+            const dp = (profileData.customWeeklyPlan && profileData.customWeeklyPlan[day]) || { focus: "full", items: [] };
+            const fMeta = D.getFocusMeta(dp.focus);
+            const assigned = resolveAssignedWorkoutsForDay(day, preferMode);
+            const primary = assigned.items[0];
+            const isToday = day === todayDay;
+            const isSelected = day === activeDay;
+            const isDone = doneDates.has(weekDates[day]);
+            const shortHint = primary
+              ? `${primary.minutes}m ${primary.source === "3d" ? "3D" : D.getWorkoutTypeMeta(primary.workoutType || primary.category).label.split("/")[0]}`
+              : fMeta.short;
+            return `
+              <button type="button" class="week-day-pill${isSelected ? " active" : ""}${isToday ? " is-today" : ""}${isDone ? " is-done" : ""}" data-pick-day="${day}" aria-pressed="${isSelected ? "true" : "false"}" aria-expanded="${isSelected && ui.dayPanelOpen ? "true" : "false"}">
+                <span class="week-day-name">${day}${isDone ? " ✓" : ""}</span>
+                <span class="week-day-focus">${esc(fMeta.short)}</span>
+                <span class="week-day-hint">${esc(shortHint)}</span>
+              </button>
+            `;
+          }).join("")}
+        </div>
+
+        ${activePrimary && !ui.dayPanelOpen ? `
+          <div class="week-active-summary-bar">
+            <button type="button" class="week-summary-main" data-toggle-day-panel="1" aria-expanded="${ui.dayPanelOpen ? "true" : "false"}">
+              <span class="badge accent">${esc(activeDay)} · ${esc(activeFocusMeta.short)}</span>
+              <span class="week-summary-title">${esc(activePrimary.title)}</span>
+              <span class="week-summary-meta">${activePrimary.minutes}m${activeAssigned.items.length > 1 ? ` · +${activeAssigned.items.length - 1} more` : ""}</span>
+            </button>
+            <div class="week-summary-actions">
+              <button type="button" class="btn-primary week-mini-start" data-start-day-item="${esc(activePrimary.id)}">▶ Start</button>
+              <button type="button" class="btn-secondary week-mini-btn" data-preview-workout="${esc(activePrimary.id)}">Preview</button>
+              <button type="button" class="btn-secondary week-mini-btn" data-swap-day="${esc(activeDay)}" title="Swap ${esc(activeDay)}'s workout">↻ Swap</button>
+              <button type="button" class="btn-ghost week-mini-toggle" data-toggle-day-panel="1" aria-label="${ui.dayPanelOpen ? "Hide" : "Show"} ${esc(activeDay)} details">${ui.dayPanelOpen ? "▴" : "▾"}</button>
+            </div>
+          </div>
+        ` : ""}
+
+        ${ui.dayPanelOpen ? `
+          <div class="week-day-assigned-panel" id="week-day-assigned-panel">
+            <div class="week-assigned-header">
+              <div>
+                <strong style="font-size:14.5px;">${esc(activeDay)} Assigned Workout${activeAssigned.items.length === 1 ? "" : "s"} (${esc(activeFocusMeta.label)})</strong>
+                <span class="card-sub" style="margin-left:8px;">${activeAssigned.isPinned ? "Pinned to your schedule" : "Auto-scheduled"}</span>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                ${activeAssigned.isPinned ? `<button type="button" class="btn-ghost" data-clear-day-pins="${esc(activeDay)}">Reset to Auto</button>` : ""}
+                <button type="button" class="btn-ghost" data-close-day-panel="1">Hide ▴</button>
+              </div>
+            </div>
+            <div class="week-assigned-cards">
+              ${activeAssigned.items.map((it) => {
+                const is3D = it.source === "3d";
+                const tMeta = D.getWorkoutTypeMeta(it.workoutType || it.category);
+                return `
+                  <div class="week-assigned-card">
+                    <div class="week-assigned-thumb">
+                      ${is3D
+                        ? render3DSessionPosterSvg(it)
+                        : `<img src="${ytThumb(it.ytId)}" alt="${esc(it.title)}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackPosterSvg(it.title)}';">`}
+                    </div>
+                    <div class="week-assigned-info">
+                      <div class="today-card-badges">
+                        <span class="badge accent">${it.minutes} min</span>
+                        <span class="badge">${esc(tMeta.label)}</span>
+                        <span class="badge">${esc(it.creator)}</span>
+                      </div>
+                      <div class="week-assigned-title">${esc(it.title)}</div>
+                      <div class="week-assigned-bullets">${esc((it.exercises || []).slice(0, 2).join(" · "))}</div>
+                    </div>
+                    <div class="week-assigned-actions">
+                      <button type="button" class="btn-primary" style="min-height:44px;font-size:14px;" data-start-day-item="${esc(it.id)}">▶ Start</button>
+                      <button type="button" class="btn-secondary" data-preview-workout="${esc(it.id)}">Preview</button>
+                      <button type="button" class="btn-secondary" data-swap-day="${esc(activeDay)}">↻ Swap</button>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        ` : ""}
+      </section>
     `;
-  }
-
-  function getOrdered3DPlaylist(focus) {
-    const isYouth = profileMeta && profileMeta.mode === "youth";
-    const playlist = D.get3DPlaylistForFocus(focus, profileData.splitMixer, isYouth);
-    if (!playlist.length) return [];
-    const swapOffset = Math.abs(Number(profileData.swapIndex) || 0) % playlist.length;
-    return playlist.slice(swapOffset).concat(playlist.slice(0, swapOffset));
   }
 
   function renderOptionAHome() {
     const root = document.getElementById("home-today-root");
     if (!root) return;
 
-    const prevFocusStrip = document.getElementById("focus-chip-strip");
-    const prevFocusScrollLeft = prevFocusStrip ? prevFocusStrip.scrollLeft : null;
-
-    const isYouth = profileMeta.mode === "youth";
-    const mode = ["youtube", "3d", "plan"].includes(profileData.workoutMode)
-      ? profileData.workoutMode
-      : (isYouth ? "3d" : "youtube");
-    const todayDay = getTodayWeekday();
+    const mode = getActiveHomeMode();
+    if (mode !== "favorites") ui.lastBrowseMode = mode;
     const activeDay = getActiveDayKey();
-    const resolvedFocus = getResolvedFocus(activeDay);
-    const focusMeta = D.getFocusMeta(resolvedFocus);
-    const weekDates = getWeekDateMap();
-    const doneDates = new Set((profileData.sessions || []).map((s) => s.date));
-    const btSnap = DEV.getBluetoothSnapshot();
+    const favCount = getProfileFavoriteCount();
 
-    // 1. 3-Way Mode Switch
+    // 1. 3-Way Mode Switch: YouTube | 3D Guided | Favorites
     const modeSwitchHTML = `
-      <div class="mode-switch-bar" role="tablist" aria-label="Workout mode">
-        <button type="button" role="tab" class="mode-switch-btn${mode === "youtube" ? " active" : ""}" data-home-mode="youtube" aria-selected="${mode === "youtube" ? "true" : "false"}">YouTube</button>
-        <button type="button" role="tab" class="mode-switch-btn${mode === "3d" ? " active" : ""}" data-home-mode="3d" aria-selected="${mode === "3d" ? "true" : "false"}">3D Guided</button>
-        <button type="button" role="tab" class="mode-switch-btn${mode === "plan" ? " active" : ""}" data-home-mode="plan" aria-selected="${mode === "plan" ? "true" : "false"}">My Plan</button>
-      </div>
-    `;
-
-    // Focus Chips (1-tap override)
-    const focusChipsHTML = `
-      <div class="pill-scroll-row" id="focus-chip-strip" aria-label="Workout focus">
-        ${D.FOCUS_CHIPS.map((c) => `
-          <button type="button" class="pill-btn${(profileData.focusOverride || "auto") === c.id ? " active" : ""}" data-focus-chip="${c.id}">${esc(c.label)}</button>
-        `).join("")}
-      </div>
-    `;
-
-    // 2. Today's Pick Card Body (Mode-Specific)
-    let cardBodyHTML = "";
-
-    if (mode === "youtube") {
-      const { pick, count } = getTodayYouTubePick(resolvedFocus);
-      if (!pick) {
-        cardBodyHTML = `
-          <div class="today-card-top">
-            <div class="today-card-badges">
-              <span class="badge accent">${esc(focusMeta.label)}</span>
-              <span class="badge">YouTube</span>
-            </div>
-          </div>
-          <h2 class="today-pick-title">No ${esc(focusMeta.label)} Youth Videos Yet</h2>
-          ${focusChipsHTML}
-          <div class="empty-plan-box">
-            No youth-safe YouTube videos match <strong>${esc(focusMeta.label)}</strong> right now. Switch to 3D Guided for a full ${esc(focusMeta.label).toLowerCase()} drill session.
-          </div>
-          <div class="today-cta-row">
-            <button type="button" class="btn-primary" data-home-mode="3d">Switch to 3D Guided</button>
-          </div>
-        `;
-      } else {
-        const isFav = profileData.favorites.includes(pick.id);
-        const typeMeta = D.getWorkoutTypeMeta(pick.workoutType || pick.category);
-        const embedUrl = buildYouTubeEmbedUrl(pick.ytId, {
-          musicMode: Boolean(profileData.musicMode),
-          startSec: ui.ytStartOffset || 0,
-          autoplay: true
-        });
-        if (ui.playerActive && ui.ytPlayer) {
-          try { ui.ytPlayer.destroy(); } catch (_) {}
-          ui.ytPlayer = null;
-        }
-
-        cardBodyHTML = `
-          <div class="today-card-top">
-            <div class="today-card-badges">
-              <span class="badge accent">${esc(typeMeta.label)}</span>
-              <span class="badge">${pick.minutes} min</span>
-              <span class="badge">${esc(pick.creator)}</span>
-            </div>
-            <button type="button" class="fav-btn${isFav ? " active" : ""}" data-toggle-fav="${pick.id}" aria-label="${isFav ? "Remove from favorites" : "Save to favorites"}" title="Save Favorite">
-              ${isFav ? "♥" : "♡"}
-            </button>
-          </div>
-
-          <h2 class="today-pick-title">${esc(pick.title)}</h2>
-          ${focusChipsHTML}
-
-          <div class="video-stage">
-            ${ui.playerActive ? `
-              <iframe id="active-yt-iframe" src="${embedUrl}" title="${esc(pick.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-            ` : `
-              <img src="${ytThumb(pick.ytId)}" alt="${esc(pick.title)}" onerror="this.onerror=null;this.src='${fallbackPosterSvg(pick.title)}';">
-              <div class="video-stage-overlay">
-                <div class="video-meta-row">
-                  <div class="video-title-overlay">${esc(pick.cues || pick.creator)}</div>
-                </div>
-              </div>
-            `}
-          </div>
-
-          ${ui.playerActive ? `
-            ${renderMusicModeControlsHTML("active")}
-            <div class="session-timer-bar">
-              <div>
-                <span class="badge accent" style="margin-right:8px;">LIVE</span>
-                <span class="session-timer-clock tabular" id="live-timer-clock">${formatTimer(ui.timerSeconds)}</span>
-                ${btSnap.connected && btSnap.currentBpm ? `<span class="badge accent" style="margin-left:8px;">♥ ${btSnap.currentBpm} BPM</span>` : ""}
-              </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button type="button" class="wake-lock-btn${ui.manualWakeLock ? " active" : ""}" data-toggle-wake-lock="1" aria-pressed="${ui.manualWakeLock ? "true" : "false"}">
-                  <span class="wake-lock-icon" aria-hidden="true">☀</span>
-                  <span class="wake-lock-label">${ui.manualWakeLock ? "Screen Awake ON" : "Keep Awake"}</span>
-                </button>
-                <button type="button" class="btn-secondary" data-timer-toggle="1">${ui.timerRunning ? "Pause" : "Resume"}</button>
-                <button type="button" class="btn-secondary" data-stop-player="1">Close</button>
-              </div>
-            </div>
-            <button type="button" class="btn-primary" data-complete-home-yt="${pick.id}">
-              ✓ Finish &amp; Log (${pick.minutes} min)
-            </button>
-          ` : `
-            <div class="today-cta-row">
-              <button type="button" class="btn-primary" data-start-session="1">▶ Start (${pick.minutes} min)</button>
-              <button type="button" class="btn-secondary tall" data-preview-workout="${esc(pick.id)}">Preview</button>
-              ${count > 1 ? `
-                <button type="button" class="btn-secondary tall" data-swap-today="1">↻ Swap</button>
-              ` : `
-                <button type="button" class="btn-secondary tall" data-home-mode="3d">3D Guided</button>
-              `}
-            </div>
-            ${count === 1 ? `<div class="card-sub" style="margin:0;">1 matching video for ${esc(focusMeta.label)} — try 3D Guided for more drills.</div>` : ""}
-          `}
-        `;
-      }
-    } else if (mode === "3d") {
-      const ordered = getOrdered3DPlaylist(resolvedFocus);
-      if (ordered.length && !ordered.some((e) => e.id === profileData.splitMixer.activeExerciseId)) {
-        profileData.splitMixer.activeExerciseId = ordered[0].id;
-      }
-      const estMin = Math.max(10, ordered.length * 3);
-      const doneSet = new Set(profileData.splitMixer.completedIds || []);
-
-      cardBodyHTML = `
-        <div class="today-card-top">
-          <div class="today-card-badges">
-            <span class="badge accent">${esc(focusMeta.label)} · 3D Guided</span>
-            <span class="badge">${estMin} min · ${ordered.length} drills</span>
-          </div>
-          <button type="button" class="btn-secondary" data-swap-today="1" style="min-height:36px;">↻ Swap Today</button>
-        </div>
-
-        <h2 class="today-pick-title">${esc(focusMeta.label)} 3D Guided Session</h2>
-        ${focusChipsHTML}
-
-        ${render3DPanelHTML(false)}
-
-        ${ui.guidedActive ? `
-          <div class="session-timer-bar">
-            <div>
-              <span class="badge accent" style="margin-right:8px;">GUIDED</span>
-              <span class="session-timer-clock tabular" id="live-timer-clock">${formatTimer(ui.timerSeconds)}</span>
-              ${btSnap.connected && btSnap.currentBpm ? `<span class="badge accent" style="margin-left:8px;">♥ ${btSnap.currentBpm} BPM</span>` : ""}
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="wake-lock-btn${ui.manualWakeLock ? " active" : ""}" data-toggle-wake-lock="1" aria-pressed="${ui.manualWakeLock ? "true" : "false"}">
-                <span class="wake-lock-icon" aria-hidden="true">☀</span>
-                <span class="wake-lock-label">${ui.manualWakeLock ? "Screen Awake ON" : "Keep Awake"}</span>
-              </button>
-              <button type="button" class="btn-secondary" data-timer-toggle="1">${ui.timerRunning ? "Pause" : "Resume"}</button>
-              <button type="button" class="btn-secondary" data-stop-guided="1">Close</button>
-            </div>
-          </div>
-          <button type="button" class="btn-primary" data-complete-guided="${estMin}">
-            ✓ Finish &amp; Log (${estMin} min)
-          </button>
-        ` : `
-          <div class="today-cta-row">
-            <button type="button" class="btn-primary" data-start-guided="1">▶ Start Guided (${estMin} min)</button>
-            <button type="button" class="btn-secondary tall" data-swap-today="1">↻ Swap Today</button>
-          </div>
-        `}
-
-        ${isYouth ? renderSplitMixerHTML() : `
-          <div class="guided-queue-box">
-            <div class="field-label" style="margin-bottom:6px;">Today's 3D Drill Playlist</div>
-            <div class="split-queue">
-              ${ordered.map((ex, i) => {
-                const isActive = ex.id === profileData.splitMixer.activeExerciseId;
-                const isDone = doneSet.has(ex.id);
-                return `
-                  <div class="split-block${isActive ? " active" : ""}">
-                    <button type="button" class="check-box${isDone ? " done" : ""}" style="width:24px;height:24px;border-radius:7px;" data-split-check="${ex.id}" aria-label="Mark ${esc(ex.name)} complete">
-                      ${isDone ? "✓" : ""}
-                    </button>
-                    <button type="button" class="split-block-btn" data-select-ex="${ex.id}">
-                      <div style="font-size:14px;font-weight:700;">${i + 1}. ${esc(ex.name)}</div>
-                      <div style="font-size:12px;color:var(--text-muted);">${esc(ex.setsReps)}</div>
-                    </button>
-                    <span class="badge ${isActive ? "accent" : ""}">${isActive ? "3D" : "View"}</span>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-          </div>
-        `}
-      `;
-    } else {
-      // MY PLAN MODE
-      const dayPlan = (profileData.customWeeklyPlan && profileData.customWeeklyPlan[activeDay]) || { focus: "full", items: [] };
-      const items = Array.isArray(dayPlan.items) ? dayPlan.items : [];
-      const totalMin = items.reduce((sum, it) => sum + (Number(it.minutes) || 4), 0) || 20;
-      const allVideos = D.getWorkoutsForMode(profileMeta.mode, profileData.customVideos);
-      const favVideos = allVideos.filter((w) => profileData.favorites.includes(w.id));
-      const videoChoices = favVideos.length ? favVideos : allVideos.slice(0, 12);
-
-      cardBodyHTML = `
-        <div class="today-card-top">
-          <div class="today-card-badges">
-            <span class="badge accent">My Plan · ${esc(activeDay)}</span>
-            <span class="badge">${items.length} item${items.length === 1 ? "" : "s"} · ~${totalMin} min</span>
-          </div>
-          <label class="repeat-week-toggle">
-            <input type="checkbox" id="repeat-weekly-plan-toggle" ${profileData.repeatWeeklyPlan ? "checked" : ""}>
-            <span>Repeat This Plan Every Week</span>
-          </label>
-        </div>
-
-        <h2 class="today-pick-title">${esc(activeDay)} Custom Workout</h2>
-
-        <div class="my-plan-list">
-          ${items.length ? items.map((it, idx) => `
-            <div class="plan-item-row">
-              <div class="plan-item-info">
-                <span class="badge ${it.type === "3d" ? "accent" : ""}">${it.type === "3d" ? "3D" : "YT"}</span>
-                <div>
-                  <div style="font-size:14px;font-weight:700;">${esc(it.title)}</div>
-                  <div style="font-size:12px;color:var(--text-muted);">${esc(it.subtitle || `${it.minutes || 4} min`)}</div>
-                </div>
-              </div>
-              <div class="plan-item-actions">
-                <button type="button" class="icon-btn-sm" data-plan-move="${idx}:-1" ${idx === 0 ? "disabled" : ""} aria-label="Move up">↑</button>
-                <button type="button" class="icon-btn-sm" data-plan-move="${idx}:1" ${idx === items.length - 1 ? "disabled" : ""} aria-label="Move down">↓</button>
-                <button type="button" class="icon-btn-sm danger" data-plan-remove="${idx}" aria-label="Remove">×</button>
-              </div>
-            </div>
-          `).join("") : `
-            <div class="empty-plan-box">
-              No drills or videos added for ${esc(activeDay)} yet. Add any mix of 3D exercises or YouTube workouts below.
-            </div>
-          `}
-        </div>
-
-        <div class="plan-builder-add">
-          <div class="seg-tabs" style="max-width:260px;">
-            <button type="button" class="seg-tab${ui.planAddType === "3d" ? " active" : ""}" data-plan-add-type="3d">+ 3D Exercise</button>
-            <button type="button" class="seg-tab${ui.planAddType === "youtube" ? " active" : ""}" data-plan-add-type="youtube">+ YouTube</button>
-          </div>
-          ${ui.planAddType === "3d" ? `
-            <div class="plan-add-row">
-              <select class="select-input" id="plan-add-3d-select" aria-label="Choose 3D exercise">
-                ${D.EXERCISES_3D.map((e) => `<option value="${e.id}">${esc(e.name)} (${esc(e.setsReps)})</option>`).join("")}
-              </select>
-              <button type="button" class="btn-secondary" data-plan-add-item="3d" style="white-space:nowrap;">+ Add</button>
-            </div>
-          ` : `
-            <div class="plan-add-row">
-              <select class="select-input" id="plan-add-yt-select" aria-label="Choose YouTube workout">
-                ${videoChoices.map((w) => `<option value="${w.id}">${esc(w.title)} (${w.minutes}m)</option>`).join("")}
-              </select>
-              <button type="button" class="btn-secondary" data-plan-add-item="youtube" style="white-space:nowrap;">+ Add</button>
-            </div>
-          `}
-        </div>
-
-        <div class="today-cta-row">
-          <button type="button" class="btn-primary" data-start-my-plan="${activeDay}" ${!items.length ? "disabled" : ""}>
-            ▶ Start ${esc(activeDay)}'s Plan (~${totalMin} min)
-          </button>
-          ${activeDay !== todayDay ? `
-            <button type="button" class="btn-secondary tall" data-save-as-today="${activeDay}" ${!items.length ? "disabled" : ""}>
-              Save as Today's Workout
-            </button>
-          ` : ""}
-        </div>
-      `;
-    }
-
-    // 3. Slim 7-Day Week Strip (Mon–Sun)
-    const weekStripHTML = `
-      <div class="week-strip-card" aria-label="7-Day Week Schedule">
-        <div class="week-strip-grid">
-          ${D.WEEK_DAYS.map((day) => {
-            const dp = (profileData.customWeeklyPlan && profileData.customWeeklyPlan[day]) || { focus: "full", items: [] };
-            const fMeta = D.getFocusMeta(dp.focus);
-            const isToday = day === todayDay;
-            const isSelected = day === activeDay;
-            const isDone = doneDates.has(weekDates[day]);
-            return `
-              <button type="button" class="week-day-pill${isSelected ? " active" : ""}${isToday ? " is-today" : ""}${isDone ? " is-done" : ""}" data-pick-day="${day}" aria-pressed="${isSelected ? "true" : "false"}">
-                <span class="week-day-name">${day}${isDone ? " ✓" : ""}</span>
-                <span class="week-day-focus">${esc(dp.items && dp.items.length ? `${dp.items.length}x Plan` : fMeta.short)}</span>
-              </button>
-            `;
-          }).join("")}
+      <div class="home-top-strip">
+        <div class="mode-switch-bar" role="tablist" aria-label="Workout browser mode">
+          <button type="button" role="tab" class="mode-switch-btn${mode === "youtube" ? " active" : ""}" data-home-mode="youtube" aria-selected="${mode === "youtube" ? "true" : "false"}">YouTube</button>
+          <button type="button" role="tab" class="mode-switch-btn${mode === "3d" ? " active" : ""}" data-home-mode="3d" aria-selected="${mode === "3d" ? "true" : "false"}">3D Guided</button>
+          <button type="button" role="tab" class="mode-switch-btn${mode === "favorites" ? " active" : ""}" data-home-mode="favorites" aria-selected="${mode === "favorites" ? "true" : "false"}">Favorites (${favCount})</button>
         </div>
       </div>
     `;
 
-    // 4. Compact Preferences Drawer
+    // 2. Active Workout Player (ONLY when actively started — ZERO hero card when browsing!)
+    const activePlayerHTML = (ui.playerActive || ui.guidedActive) ? renderActiveWorkoutPlayerHTML() : "";
+
+    // 3. Upgraded 7-Day Schedule Strip
+    const weekStripHTML = renderWeekStripHTML(mode);
+
+    // 4. Compact Preferences Drawer (cleanly tucked at bottom)
     const prefsDrawerHTML = `
       <div class="prefs-drawer-wrap">
         <button type="button" class="btn-ghost prefs-trigger" data-toggle-prefs="1" aria-expanded="${ui.prefsOpen ? "true" : "false"}">
@@ -2547,11 +2928,11 @@
           <div class="card prefs-drawer-body">
             <div class="form-grid-2">
               <div class="field-group">
-                <label class="field-label" for="pref-default-mode">Default Workout Mode</label>
+                <label class="field-label" for="pref-default-mode">Default Tab</label>
                 <select id="pref-default-mode" class="select-input">
-                  <option value="youtube" ${profileData.workoutMode === "youtube" ? "selected" : ""}>YouTube (Auto-Curated)</option>
+                  <option value="youtube" ${profileData.workoutMode === "youtube" ? "selected" : ""}>YouTube</option>
                   <option value="3d" ${profileData.workoutMode === "3d" ? "selected" : ""}>3D Guided</option>
-                  <option value="plan" ${profileData.workoutMode === "plan" ? "selected" : ""}>My Plan</option>
+                  <option value="favorites" ${profileData.workoutMode === "favorites" ? "selected" : ""}>Favorites</option>
                 </select>
               </div>
               <div class="field-group">
@@ -2566,7 +2947,7 @@
 
             <label class="repeat-week-toggle">
               <input type="checkbox" id="pref-repeat-week-toggle" ${profileData.repeatWeeklyPlan ? "checked" : ""}>
-              <span>Repeat This Plan Every Week</span>
+              <span>Repeat Weekly Schedule Automatically</span>
             </label>
 
             <form id="pref-music-playlist-form" class="field-group">
@@ -2588,35 +2969,18 @@
     `;
 
     root.innerHTML = `
-      <div class="home-focus-column">
-        ${modeSwitchHTML}
-        <article class="card today-main-card" id="card-today-workout">
-          ${cardBodyHTML}
-        </article>
-        ${weekStripHTML}
-        ${prefsDrawerHTML}
-      </div>
-      ${mode === "youtube" ? renderWorkoutBrowserSectionHTML("browse") : ""}
+      ${modeSwitchHTML}
+      ${activePlayerHTML}
+      ${weekStripHTML}
+      ${renderBrowseSectionHTML(mode)}
+      ${prefsDrawerHTML}
     `;
 
-    if (mode === "youtube" && ui.playerActive) {
+    if (ui.playerActive) {
       ensureYouTubeIframeAPI();
       attachYouTubePlayers();
     }
-
-    // Preserve horizontal Focus Chip strip scroll without snapping back to 0
-    const nextFocusStrip = document.getElementById("focus-chip-strip");
-    if (nextFocusStrip) {
-      if (prevFocusScrollLeft !== null) nextFocusStrip.scrollLeft = prevFocusScrollLeft;
-      const activeChip = nextFocusStrip.querySelector(".pill-btn.active");
-      if (activeChip) {
-        const sr = nextFocusStrip.getBoundingClientRect();
-        const cr = activeChip.getBoundingClientRect();
-        if (cr.left < sr.left || cr.right > sr.right) {
-          activeChip.scrollIntoView({ behavior: "auto", inline: "nearest", block: "nearest" });
-        }
-      }
-    }
+    document.body.classList.toggle("has-fill-screen", Boolean(ui.fillScreen && (ui.playerActive || ui.guidedActive)));
     syncWakeLockButtons();
   }
 
@@ -2705,8 +3069,6 @@
 
     if (ui.view === "tools") {
       renderToolsView();
-    } else if (ui.view === "favorites") {
-      renderFavoritesView();
     } else {
       ui.view = "home";
       renderOptionAHome();
@@ -2784,6 +3146,12 @@
         return;
       }
 
+      // Fill Screen Toggle (keeps YouTube iframe alive & preserves Screen Wake Lock on iPad/iPhone)
+      if (target.closest("[data-toggle-fill-screen]")) {
+        setFillScreen(!ui.fillScreen);
+        return;
+      }
+
       // Music Mode live toggle (Preview Modal or Active Workout Player — preserves exact timestamp!)
       const musicBtn = target.closest("[data-toggle-music-mode]");
       if (musicBtn && profileData) {
@@ -2802,28 +3170,38 @@
         return;
       }
 
-      // Preview Modal open, close, and "Select as Workout"
+      // Preview Modal open, close, assign to day, and "Select as Workout"
       if (target.closest("[data-close-preview]") || target.id === "preview-modal") {
         closePreviewModal();
         return;
       }
-      const selectPreviewBtn = target.closest("[data-select-preview-workout]");
+      const assignDayBtn = target.closest("[data-assign-preview-day]");
+      if (assignDayBtn && profileData) {
+        const itemId = assignDayBtn.dataset.assignPreviewDay;
+        const sel = document.getElementById("preview-assign-day-select");
+        const dayKey = (sel && D.WEEK_DAYS.includes(sel.value)) ? sel.value : getActiveDayKey();
+        const is3D = is3DSessionId(itemId);
+        const obj = is3D ? D.get3DSessionById(itemId) : D.getWorkoutById(itemId, profileData.customVideos);
+        if (obj) {
+          mutateWithUndo(`Assigned "${obj.title}" to ${dayKey}`, () => {
+            if (!profileData.customWeeklyPlan[dayKey]) profileData.customWeeklyPlan[dayKey] = { focus: "full", items: [] };
+            profileData.customWeeklyPlan[dayKey].items = [{
+              type: is3D ? "3d" : "youtube",
+              refId: obj.id,
+              title: obj.title,
+              subtitle: `${obj.minutes} min · ${obj.creator}`,
+              minutes: obj.minutes
+            }];
+            ui.selectedDay = dayKey;
+            ui.dayPanelOpen = true;
+          });
+        }
+        return;
+      }
+      const selectPreviewBtn = target.closest("[data-select-preview-workout], [data-select-preview-3d]");
       if (selectPreviewBtn && profileData) {
-        const wId = selectPreviewBtn.dataset.selectPreviewWorkout;
-        closePreviewModal();
-        profileData.workoutMode = "youtube";
-        profileData.selectedWorkoutId = wId;
-        ui.activeWorkoutId = wId;
-        ui.view = "home";
-        ui.ytStartOffset = 0;
-        ui.playerActive = true;
-        ui.guidedActive = false;
-        ui.timerSeconds = 0;
-        if (DEV.bt.connected) DEV.resetBluetoothSessionStats();
-        startTimer();
-        persistProfile();
-        renderAll();
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        const itemId = selectPreviewBtn.dataset.selectPreviewWorkout || selectPreviewBtn.dataset.selectPreview3d;
+        startWorkoutItem(itemId);
         return;
       }
       const previewCard = target.closest("[data-preview-workout]");
@@ -2832,50 +3210,109 @@
         return;
       }
 
-      // Strict Duration & Type Filter Chips (Browse Grid & Favorites)
+      // Strict Duration & Type Filter Chips (YouTube, 3D Guided & Favorites)
       const durChip = target.closest("[data-browse-dur]");
       if (durChip) {
         const scope = durChip.dataset.filterScope;
         const val = durChip.dataset.browseDur === "all" ? "all" : Number(durChip.dataset.browseDur);
-        if (scope === "favorites") {
-          ui.favDuration = val;
-          renderFavoritesView();
-        } else {
-          ui.browseDuration = val;
-          renderOptionAHome();
-        }
+        if (scope === "favorites") ui.favDuration = val;
+        else if (scope === "3d") ui.browse3dDuration = val;
+        else ui.browseDuration = val;
+        renderOptionAHome();
+        mount3DViewerIfPresent();
         return;
       }
       const typeChip = target.closest("[data-browse-type]");
       if (typeChip) {
         const scope = typeChip.dataset.filterScope;
         const val = typeChip.dataset.browseType || "all";
-        if (scope === "favorites") {
-          ui.favType = val;
-          renderFavoritesView();
-        } else {
-          ui.browseType = val;
-          renderOptionAHome();
-        }
+        if (scope === "favorites") ui.favType = val;
+        else if (scope === "3d") ui.browse3dType = val;
+        else ui.browseType = val;
+        renderOptionAHome();
+        mount3DViewerIfPresent();
         return;
       }
       const clearFiltersBtn = target.closest("[data-clear-browse-filters]");
       if (clearFiltersBtn) {
         const scope = clearFiltersBtn.dataset.clearBrowseFilters;
-        if (scope === "favorites") {
-          ui.favDuration = "all";
-          ui.favType = "all";
-          renderFavoritesView();
-        } else {
-          ui.browseDuration = "all";
-          ui.browseType = "all";
-          renderOptionAHome();
-        }
+        if (scope === "favorites") { ui.favDuration = "all"; ui.favType = "all"; }
+        else if (scope === "3d") { ui.browse3dDuration = "all"; ui.browse3dType = "all"; }
+        else { ui.browseDuration = "all"; ui.browseType = "all"; }
+        renderOptionAHome();
+        mount3DViewerIfPresent();
         return;
       }
       if (target.closest("[data-toggle-add-custom]")) {
         ui.addCustomOpen = !ui.addCustomOpen;
         renderOptionAHome();
+        mount3DViewerIfPresent();
+        return;
+      }
+      if (target.closest("[data-find-more-open-drawer]")) {
+        if (!ui.addCustomOpen) {
+          ui.addCustomOpen = true;
+          renderOptionAHome();
+          mount3DViewerIfPresent();
+        }
+        return;
+      }
+      if (target.closest("[data-fetch-yt-api]")) {
+        void fetchYouTubeApiVideos();
+        return;
+      }
+      if (target.closest("[data-clear-yt-api-results]")) {
+        ui.ytApiResults = [];
+        ui.ytApiError = "";
+        renderOptionAHome();
+        mount3DViewerIfPresent();
+        return;
+      }
+      const addApiResBtn = target.closest("[data-add-yt-api-result]");
+      if (addApiResBtn && profileData) {
+        const idx = Number(addApiResBtn.dataset.addYtApiResult);
+        const item = ui.ytApiResults[idx];
+        if (!item) return;
+        const durVal = ui.browseDuration !== "all" ? Number(ui.browseDuration) : 20;
+        const typeVal = ui.browseType !== "all" ? ui.browseType : "strength";
+        const typeMeta = D.getWorkoutTypeMeta(typeVal);
+        const customId = `custom-${item.ytId}`;
+        const existing = D.getAllWorkouts(profileData.customVideos).find((w) => w.ytId === item.ytId);
+        const targetId = existing ? existing.id : customId;
+        if (!existing) {
+          mutateWithUndo(`Added "${item.title}"`, () => {
+            profileData.customVideos.unshift({
+              id: customId,
+              audience: "all",
+              ytId: item.ytId,
+              title: item.title,
+              creator: item.creator || "YouTube",
+              channelId: null,
+              trustedTop10: Boolean(D.matchTrustedChannel(item.creator, "")),
+              category: typeVal,
+              workoutType: typeVal,
+              coach: "mix",
+              minutes: durVal,
+              intensity: "Moderate",
+              rpe: 7,
+              muscles: ["quads", "glutes", "core", "chest"],
+              tags: [typeMeta.label, `${durVal} Min`],
+              cues: item.description ? item.description.slice(0, 120) : "Added via YouTube Search",
+              exercises: ["Warm-up prep", "Main guided workout session", "Cool-down stretch"],
+              breakdown: { warmup: "2–3 min warm-up", main: item.description ? item.description.slice(0, 140) : "Guided YouTube session", cooldown: "2 min cool-down" }
+            });
+          });
+        }
+        openPreviewModal(targetId);
+        return;
+      }
+      if (target.closest("[data-clear-yt-api-key]") && profileData) {
+        profileData.ytApiKey = "";
+        ui.ytApiResults = [];
+        ui.ytApiError = "";
+        persistProfile();
+        renderSettingsView();
+        showNotice("Removed local YouTube API key.");
         return;
       }
 
@@ -2893,6 +3330,7 @@
       if (target.closest("#guide-close-btn") || target.closest("#guide-done-btn") || target.id === "guide-modal") { closeGuideModal(); return; }
       if (target.closest("#guide-go-devices-btn") || target.closest("[data-go-devices]")) {
         closeGuideModal();
+        setFillScreen(false);
         ui.view = "tools";
         ui.toolsTab = "devices";
         ui.recoveryTab = "devices";
@@ -2904,6 +3342,7 @@
       // Tools Hub Category Switcher
       const toolsTabBtn = target.closest("[data-tools-tab]");
       if (toolsTabBtn) {
+        setFillScreen(false);
         ui.view = "tools";
         ui.toolsTab = toolsTabBtn.dataset.toolsTab;
         renderAll();
@@ -2911,71 +3350,72 @@
         return;
       }
 
-      // Option A Home: 3-Way Mode Switch, Focus Chips, Swap Today, Week Strip, Preferences
+      // Top 3-Way Tab Switch: YouTube | 3D Guided | Favorites
       const homeModeBtn = target.closest("[data-home-mode]");
       if (homeModeBtn && profileData) {
-        profileData.workoutMode = homeModeBtn.dataset.homeMode;
-        ui.playerActive = false;
-        ui.guidedActive = false;
-        ui.activeWorkoutId = null;
-        ui.ytStartOffset = 0;
-        destroyYouTubePlayerHandles();
-        stopTimer();
-        persistProfile();
-        renderAll();
-        return;
-      }
-      const focusChipBtn = target.closest("[data-focus-chip]");
-      if (focusChipBtn && profileData) {
-        profileData.focusOverride = focusChipBtn.dataset.focusChip;
-        profileData.swapIndex = 0;
-        ui.activeWorkoutId = null;
-        ui.ytStartOffset = 0;
-        destroyYouTubePlayerHandles();
-        const nextOrdered = getOrdered3DPlaylist(getResolvedFocus(getActiveDayKey()));
-        if (nextOrdered.length) {
-          profileData.splitMixer.activeExerciseId = nextOrdered[0].id;
-          resetViewerTransientState();
+        const nextMode = homeModeBtn.dataset.homeMode;
+        if (["youtube", "3d", "favorites"].includes(nextMode)) {
+          profileData.workoutMode = nextMode;
+          if (nextMode !== "favorites") ui.lastBrowseMode = nextMode;
+          ui.view = "home";
+          persistProfile();
+          renderAll();
         }
-        ui.playerActive = false;
-        ui.guidedActive = false;
-        stopTimer();
-        persistProfile();
-        renderAll();
         return;
       }
-      if (target.closest("[data-swap-today]") && profileData) {
-        profileData.swapIndex = (Number(profileData.swapIndex) || 0) + 1;
-        ui.activeWorkoutId = null;
-        ui.ytStartOffset = 0;
-        destroyYouTubePlayerHandles();
-        const nextOrdered = getOrdered3DPlaylist(getResolvedFocus(getActiveDayKey()));
-        if (nextOrdered.length) {
-          profileData.splitMixer.activeExerciseId = nextOrdered[0].id;
-          resetViewerTransientState();
-        }
-        ui.playerActive = false;
-        ui.guidedActive = false;
-        stopTimer();
-        persistProfile();
-        renderAll();
-        return;
-      }
+
+      // Upgraded 7-Day Schedule Strip Actions
       const pickDayBtn = target.closest("[data-pick-day]");
       if (pickDayBtn && profileData) {
-        ui.selectedDay = pickDayBtn.dataset.pickDay;
-        profileData.focusOverride = "auto";
-        profileData.swapIndex = 0;
-        const nextOrdered = getOrdered3DPlaylist(getResolvedFocus(getActiveDayKey()));
-        if (nextOrdered.length) {
-          profileData.splitMixer.activeExerciseId = nextOrdered[0].id;
-          resetViewerTransientState();
+        const picked = pickDayBtn.dataset.pickDay;
+        if (picked === getActiveDayKey() && ui.dayPanelOpen) {
+          ui.dayPanelOpen = false;
+        } else {
+          ui.selectedDay = picked;
+          ui.dayPanelOpen = true;
         }
-        ui.playerActive = false;
-        ui.guidedActive = false;
-        stopTimer();
+        renderOptionAHome();
+        mount3DViewerIfPresent();
+        return;
+      }
+      if (target.closest("[data-toggle-day-panel]")) {
+        ui.dayPanelOpen = !ui.dayPanelOpen;
+        renderOptionAHome();
+        mount3DViewerIfPresent();
+        return;
+      }
+      if (target.closest("[data-close-day-panel]")) {
+        ui.dayPanelOpen = false;
+        renderOptionAHome();
+        mount3DViewerIfPresent();
+        return;
+      }
+      const startDayItemBtn = target.closest("[data-start-day-item]");
+      if (startDayItemBtn && profileData) {
+        startWorkoutItem(startDayItemBtn.dataset.startDayItem);
+        return;
+      }
+      const swapDayBtn = target.closest("[data-swap-day]");
+      if (swapDayBtn && profileData) {
+        const dayKey = swapDayBtn.dataset.swapDay;
+        if (!profileData.customWeeklyPlan[dayKey]) profileData.customWeeklyPlan[dayKey] = { focus: "full", items: [], swapOffset: 0 };
+        profileData.customWeeklyPlan[dayKey].items = [];
+        profileData.customWeeklyPlan[dayKey].swapOffset = (Number(profileData.customWeeklyPlan[dayKey].swapOffset) || 0) + 1;
+        ui.selectedDay = dayKey;
         persistProfile();
-        renderAll();
+        renderOptionAHome();
+        mount3DViewerIfPresent();
+        return;
+      }
+      const clearDayPinsBtn = target.closest("[data-clear-day-pins]");
+      if (clearDayPinsBtn && profileData) {
+        const dayKey = clearDayPinsBtn.dataset.clearDayPins;
+        mutateWithUndo(`Reset ${dayKey} to auto-schedule`, () => {
+          if (profileData.customWeeklyPlan[dayKey]) {
+            profileData.customWeeklyPlan[dayKey].items = [];
+            profileData.customWeeklyPlan[dayKey].swapOffset = 0;
+          }
+        });
         return;
       }
       if (target.closest("[data-toggle-prefs]")) {
@@ -2985,46 +3425,42 @@
         return;
       }
 
-      // Option A: 3D Guided Timer & Complete
-      if (target.closest("[data-start-guided]")) {
-        ui.guidedActive = true;
-        ui.timerSeconds = 0;
-        if (DEV.bt.connected) DEV.resetBluetoothSessionStats();
-        startTimer();
-        renderOptionAHome();
-        mount3DViewerIfPresent();
-        return;
-      }
+      // Active 3D Guided Stop & Complete
       if (target.closest("[data-stop-guided]")) {
+        setFillScreen(false);
         ui.guidedActive = false;
+        destroy3DViewer();
         stopTimer();
         renderOptionAHome();
-        mount3DViewerIfPresent();
         return;
       }
       const completeGuidedBtn = target.closest("[data-complete-guided]");
       if (completeGuidedBtn && profileData) {
-        const estMin = Number(completeGuidedBtn.dataset.completeGuided) || 15;
+        const s = D.get3DSessionById(ui.active3DSessionId);
+        const estMin = Number(completeGuidedBtn.dataset.completeGuided) || s.minutes || 15;
         const loggedMin = ui.timerSeconds >= 60 ? Math.round(ui.timerSeconds / 60) : estMin;
-        const focusMeta = D.getFocusMeta(getResolvedFocus(getActiveDayKey()));
+        setFillScreen(false);
         ui.guidedActive = false;
+        destroy3DViewer();
         stopTimer();
         ui.timerSeconds = 0;
         logSessionRecord({
-          title: `${focusMeta.label} 3D Guided Session`,
-          category: profileMeta.mode === "youth" ? "youth" : "strength",
+          title: s.title,
+          category: profileMeta.mode === "youth" ? "youth" : (s.category || "strength"),
           minutes: loggedMin,
-          rpe: 7,
-          muscles: ["quads", "glutes", "core", "chest"],
+          rpe: s.rpe || 7,
+          muscles: s.muscles || ["quads", "glutes", "core", "chest"],
           notes: "3D Guided"
-        }, `Logged "${focusMeta.label} 3D Guided"`);
+        }, `Logged "${s.title}"`);
         return;
       }
       const completeHomeYt = target.closest("[data-complete-home-yt]");
       if (completeHomeYt && profileData) {
         const w = D.getWorkoutById(completeHomeYt.dataset.completeHomeYt, profileData.customVideos);
         const loggedMin = ui.timerSeconds >= 60 ? Math.round(ui.timerSeconds / 60) : w.minutes;
+        setFillScreen(false);
         ui.playerActive = false;
+        destroyYouTubePlayerHandles();
         stopTimer();
         ui.timerSeconds = 0;
         logSessionRecord({
@@ -3039,112 +3475,14 @@
         return;
       }
 
-      // Option A: My Plan Builder Actions
-      const planTypeBtn = target.closest("[data-plan-add-type]");
-      if (planTypeBtn) {
-        ui.planAddType = planTypeBtn.dataset.planAddType === "youtube" ? "youtube" : "3d";
-        renderOptionAHome();
-        return;
-      }
-      const planAddBtn = target.closest("[data-plan-add-item]");
-      if (planAddBtn && profileData) {
-        const dayKey = getActiveDayKey();
-        const type = planAddBtn.dataset.planAddItem;
-        if (!profileData.customWeeklyPlan[dayKey]) profileData.customWeeklyPlan[dayKey] = { focus: "full", items: [] };
-        if (type === "3d") {
-          const sel = document.getElementById("plan-add-3d-select");
-          const ex = D.getExerciseById(sel ? sel.value : "squat");
-          mutateWithUndo(`Added ${ex.name} to ${dayKey}`, () => {
-            profileData.customWeeklyPlan[dayKey].items.push({
-              type: "3d",
-              refId: ex.id,
-              title: ex.name,
-              subtitle: ex.setsReps,
-              minutes: 4
-            });
-          });
-        } else {
-          const sel = document.getElementById("plan-add-yt-select");
-          const w = D.getWorkoutById(sel ? sel.value : null, profileData.customVideos);
-          mutateWithUndo(`Added ${w.title} to ${dayKey}`, () => {
-            profileData.customWeeklyPlan[dayKey].items.push({
-              type: "youtube",
-              refId: w.id,
-              title: w.title,
-              subtitle: `${w.minutes} min · ${w.creator}`,
-              minutes: w.minutes
-            });
-          });
-        }
-        return;
-      }
-      const planMoveBtn = target.closest("[data-plan-move]");
-      if (planMoveBtn && profileData) {
-        const [idxStr, deltaStr] = planMoveBtn.dataset.planMove.split(":");
-        const idx = Number(idxStr);
-        const nextIdx = idx + Number(deltaStr);
-        const dayKey = getActiveDayKey();
-        const items = profileData.customWeeklyPlan[dayKey]?.items || [];
-        if (idx >= 0 && nextIdx >= 0 && nextIdx < items.length) {
-          const tmp = items[idx];
-          items[idx] = items[nextIdx];
-          items[nextIdx] = tmp;
-          persistProfile();
-          renderOptionAHome();
-        }
-        return;
-      }
-      const planRemBtn = target.closest("[data-plan-remove]");
-      if (planRemBtn && profileData) {
-        const idx = Number(planRemBtn.dataset.planRemove);
-        const dayKey = getActiveDayKey();
-        mutateWithUndo(`Removed item from ${dayKey}`, () => {
-          const items = profileData.customWeeklyPlan[dayKey]?.items || [];
-          items.splice(idx, 1);
-        });
-        return;
-      }
-      const saveAsTodayBtn = target.closest("[data-save-as-today]");
-      if (saveAsTodayBtn && profileData) {
-        const srcDay = saveAsTodayBtn.dataset.saveAsToday;
-        const todayDay = getTodayWeekday();
-        const srcItems = (profileData.customWeeklyPlan[srcDay]?.items || []).map((x) => ({ ...x }));
-        mutateWithUndo(`Saved ${srcDay}'s plan as Today`, () => {
-          if (!profileData.customWeeklyPlan[todayDay]) profileData.customWeeklyPlan[todayDay] = { focus: "full", items: [] };
-          profileData.customWeeklyPlan[todayDay].items = srcItems;
-          ui.selectedDay = todayDay;
-        });
-        return;
-      }
-      const startMyPlanBtn = target.closest("[data-start-my-plan]");
-      if (startMyPlanBtn && profileData) {
-        const dayKey = startMyPlanBtn.dataset.startMyPlan;
-        const items = profileData.customWeeklyPlan[dayKey]?.items || [];
-        if (!items.length) return;
-        const first = items[0];
-        if (first.type === "youtube") {
-          profileData.workoutMode = "youtube";
-          profileData.selectedWorkoutId = first.refId;
-          ui.activeWorkoutId = first.refId;
-          ui.ytStartOffset = 0;
-          ui.playerActive = true;
-          ui.timerSeconds = 0;
-          startTimer();
-        } else {
-          profileData.workoutMode = "3d";
-          profileData.splitMixer.activeExerciseId = first.refId;
-          ui.guidedActive = true;
-          ui.timerSeconds = 0;
-          startTimer();
-        }
-        persistProfile();
-        renderAll();
-        return;
-      }
-
       // 1-Tap Open Saved Favorites
       if (target.closest("[data-open-favorites]")) {
-        ui.view = "favorites";
+        setFillScreen(false);
+        ui.view = "home";
+        if (profileData) {
+          profileData.workoutMode = "favorites";
+          persistProfile();
+        }
         renderAll();
         window.scrollTo({ top: 0, behavior: "smooth" });
         return;
@@ -3162,10 +3500,19 @@
       const navBtn = target.closest("[data-view], [data-nav-go]");
       if (navBtn) {
         const rawView = navBtn.dataset.view || navBtn.dataset.navGo;
+        setFillScreen(false);
         if (rawView === "home") {
           ui.view = "home";
+          if (profileData && profileData.workoutMode === "favorites") {
+            profileData.workoutMode = ui.lastBrowseMode || (profileMeta.mode === "youth" ? "3d" : "youtube");
+            persistProfile();
+          }
         } else if (rawView === "favorites") {
-          ui.view = "favorites";
+          ui.view = "home";
+          if (profileData) {
+            profileData.workoutMode = "favorites";
+            persistProfile();
+          }
         } else if (rawView === "tools") {
           ui.view = "tools";
         } else if (["recovery", "log", "settings"].includes(rawView)) {
@@ -3176,7 +3523,10 @@
           ui.toolsTab = "nutrition";
         } else if (rawView === "workouts") {
           ui.view = "home";
-          if (profileData) profileData.workoutMode = "youtube";
+          if (profileData) {
+            profileData.workoutMode = "youtube";
+            persistProfile();
+          }
         }
         renderAll();
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -3236,14 +3586,21 @@
           theme: ui.obDraft.theme
         });
         refreshStore();
+        setFillScreen(false);
         ui.playerActive = false;
         ui.guidedActive = false;
         ui.activeWorkoutId = null;
+        ui.active3DSessionId = null;
+        ui.dayPanelOpen = false;
         ui.ytStartOffset = 0;
         ui.browseDuration = "all";
         ui.browseType = "all";
+        ui.browse3dDuration = "all";
+        ui.browse3dType = "all";
         ui.favDuration = "all";
         ui.favType = "all";
+        ui.ytApiResults = [];
+        ui.ytApiError = "";
         ui.youthTab = "3d";
         ui.viewerSex = null;
         destroyYouTubePlayerHandles();
@@ -3316,8 +3673,25 @@
         mount3DViewerIfPresent();
         return;
       }
-      if (target.closest("[data-stop-player]")) { ui.playerActive = false; ui.ytStartOffset = 0; destroyYouTubePlayerHandles(); stopTimer(); renderOptionAHome(); mount3DViewerIfPresent(); return; }
-      if (target.closest("[data-timer-toggle]")) { if (ui.timerRunning) stopTimer(); else startTimer(); renderOptionAHome(); mount3DViewerIfPresent(); return; }
+      if (target.closest("[data-stop-player]")) {
+        setFillScreen(false);
+        ui.playerActive = false;
+        ui.ytStartOffset = 0;
+        destroyYouTubePlayerHandles();
+        stopTimer();
+        renderOptionAHome();
+        mount3DViewerIfPresent();
+        return;
+      }
+      if (target.closest("[data-timer-toggle]")) {
+        if (ui.timerRunning) stopTimer();
+        else startTimer();
+        document.querySelectorAll("[data-timer-toggle]").forEach((btn) => {
+          btn.textContent = ui.timerRunning ? "Pause" : "Resume";
+        });
+        syncWakeLockButtons();
+        return;
+      }
       if (target.closest("[data-complete-active-workout]")) {
         const w = D.getWorkoutById(profileData.selectedWorkoutId, profileData.customVideos);
         const loggedMin = ui.timerSeconds >= 60 ? Math.round(ui.timerSeconds / 60) : w.minutes;
@@ -3395,9 +3769,13 @@
         profileData.splitMixer.activeExerciseId = nextExId;
         resetViewerTransientState();
         persistProfile();
-        if (ui.viewer3D && document.getElementById("biomech-panel")) {
+        const scopeEl = get3DScopeEl();
+        if (ui.viewer3D && scopeEl.querySelector(".biomech-panel")) {
           ui.viewer3D.setExercise(nextExId);
           sync3DPanelUI();
+          scopeEl.querySelectorAll(".pill-btn[data-select-ex]").forEach((pill) => {
+            pill.classList.toggle("active", pill.dataset.selectEx === nextExId);
+          });
           document.querySelectorAll(".split-block").forEach((row) => {
             const btn = row.querySelector("[data-select-ex]");
             const active = Boolean(btn && btn.dataset.selectEx === nextExId);
@@ -3470,14 +3848,8 @@
       }
       const launchBtn = target.closest("[data-launch-workout], [data-pick-workout]");
       if (launchBtn) {
-        profileData.selectedWorkoutId = launchBtn.dataset.launchWorkout || launchBtn.dataset.pickWorkout;
-        persistProfile();
-        ui.view = "home";
-        ui.youthTab = "video";
-        if (launchBtn.dataset.launchWorkout) { ui.playerActive = true; ui.timerSeconds = 0; startTimer(); }
-        else { ui.playerActive = false; stopTimer(); }
-        renderAll();
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        const id = launchBtn.dataset.launchWorkout || launchBtn.dataset.pickWorkout;
+        startWorkoutItem(id);
         return;
       }
       const quickLogW = target.closest("[data-quick-log-workout]");
@@ -3573,9 +3945,10 @@
       const switchProf = target.closest("[data-switch-profile]");
       if (switchProf) {
         DEV.disconnectBluetoothHR();
+        setFillScreen(false);
         S.setActiveProfile(switchProf.dataset.switchProfile);
         refreshStore();
-        ui.playerActive = false; ui.guidedActive = false; ui.activeWorkoutId = null; ui.ytStartOffset = 0; ui.browseDuration = "all"; ui.browseType = "all"; ui.favDuration = "all"; ui.favType = "all"; ui.youthTab = "3d"; ui.viewerSex = null; destroyYouTubePlayerHandles(); closePreviewModal(); resetViewerTransientState(); stopTimer();
+        ui.playerActive = false; ui.guidedActive = false; ui.activeWorkoutId = null; ui.active3DSessionId = null; ui.dayPanelOpen = false; ui.ytStartOffset = 0; ui.browseDuration = "all"; ui.browseType = "all"; ui.browse3dDuration = "all"; ui.browse3dType = "all"; ui.favDuration = "all"; ui.favType = "all"; ui.ytApiResults = []; ui.ytApiError = ""; ui.youthTab = "3d"; ui.viewerSex = null; destroyYouTubePlayerHandles(); closePreviewModal(); resetViewerTransientState(); stopTimer();
         renderAll();
         showUndo(`Switched to ${profileMeta.displayName}`);
         return;
@@ -4022,6 +4395,19 @@
         return;
       }
 
+      if (e.target && e.target.id === "settings-yt-api-key-form") {
+        e.preventDefault();
+        if (!profileData) return;
+        const val = (document.getElementById("settings-yt-api-key-input")?.value || "").trim();
+        profileData.ytApiKey = val;
+        ui.ytApiResults = [];
+        ui.ytApiError = "";
+        persistProfile();
+        renderSettingsView();
+        showNotice(val ? "YouTube API key saved locally on this device." : "Local YouTube API key cleared.");
+        return;
+      }
+
       if (e.target && e.target.id === "pref-paste-yt-form") {
         e.preventDefault();
         if (!profileData) return;
@@ -4080,6 +4466,7 @@
     // Keyboard Support
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
+        if (ui.fillScreen) { setFillScreen(false); return; }
         if (ui.previewWorkoutId) { closePreviewModal(); return; }
         closeGuideModal();
         return;
