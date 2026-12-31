@@ -123,6 +123,8 @@
       focusOverride: "auto",                   // "auto" | "upper" | "legs" | "full" | "core" | "cardio" | "recovery"
       swapIndex: 0,
       repeatWeeklyPlan: true,
+      musicMode: false,
+      musicPlaylistUrl: "",
       customWeeklyPlan: createDefaultCustomWeeklyPlan(mode),
       savedTemplates: [],
       selectedWorkoutId: defaultWorkout ? defaultWorkout.id : "tm-hiit-20",
@@ -203,6 +205,8 @@
       focusOverride: typeof parsed.focusOverride === "string" ? parsed.focusOverride : "auto",
       swapIndex: Number.isFinite(Number(parsed.swapIndex)) ? Number(parsed.swapIndex) : 0,
       repeatWeeklyPlan: typeof parsed.repeatWeeklyPlan === "boolean" ? parsed.repeatWeeklyPlan : true,
+      musicMode: Boolean(parsed.musicMode),
+      musicPlaylistUrl: typeof parsed.musicPlaylistUrl === "string" ? parsed.musicPlaylistUrl : "",
       customWeeklyPlan: mergedCustomWeek,
       savedTemplates: Array.isArray(parsed.savedTemplates) ? parsed.savedTemplates : [],
       bodyStats: {

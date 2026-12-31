@@ -658,8 +658,550 @@
       muscles: ["quads", "glutes", "calves", "core", "chest"],
       tags: ["Youth Sports", "Conditioning"],
       cues: "Multi-directional athletic hops, athletic stance control, and core stability."
+    },
+
+    // --- Additional Verified Multi-Duration & Specialty Workouts (oEmbed Verified) ---
+    {
+      id: "tm-ibx-10-shred",
+      audience: "adult",
+      ytId: "rjPqkRZ_vdo",
+      title: "10-Min Treadmill HIIT Calorie Shred",
+      creator: "IBX Running",
+      channelId: "ibx-running",
+      trustedTop10: true,
+      category: "treadmill",
+      workoutType: "treadmill",
+      coach: "female",
+      minutes: 10,
+      intensity: "High",
+      rpe: 8,
+      muscles: ["quads", "hamstrings", "glutes", "calves", "core"],
+      tags: ["Treadmill Run", "10 Min", "HIIT Intervals"],
+      cues: "Fast 10-minute coached sprint and recovery pushes with an energizing final kick."
+    },
+    {
+      id: "tm-ibx-10-little",
+      audience: "adult",
+      ytId: "9RBKaZNrHVQ",
+      title: "10-Min Little HIIT Treadmill Run",
+      creator: "IBX Running",
+      channelId: "ibx-running",
+      trustedTop10: true,
+      category: "treadmill",
+      workoutType: "treadmill",
+      coach: "female",
+      minutes: 10,
+      intensity: "Moderate",
+      rpe: 7,
+      muscles: ["quads", "calves", "glutes", "hamstrings"],
+      tags: ["Treadmill Run", "10 Min", "Quick Push"],
+      cues: "Short push-pace bursts paired with brisk walk/jog recoveries for busy days."
+    },
+    {
+      id: "tm-erin-10-hiit",
+      audience: "adult",
+      ytId: "EjRkhu4kMVY",
+      title: "10-Min Treadmill HIIT Run (Fast Intervals + Big Finish)",
+      creator: "Move with Erin",
+      channelId: null,
+      trustedTop10: false,
+      category: "treadmill",
+      workoutType: "treadmill",
+      coach: "female",
+      minutes: 10,
+      intensity: "High",
+      rpe: 8,
+      muscles: ["quads", "calves", "glutes", "hamstrings"],
+      tags: ["Treadmill Run", "10 Min", "Intervals"],
+      cues: "Quick warm-up jog into punchy speed surges and an all-out closing sprint."
+    },
+    {
+      id: "tm-ibx-15-prog",
+      audience: "adult",
+      ytId: "WCi-bm3tCzU",
+      title: "15-Min Progressive Treadmill Run",
+      creator: "IBX Running",
+      channelId: "ibx-running",
+      trustedTop10: true,
+      category: "treadmill",
+      workoutType: "treadmill",
+      coach: "female",
+      minutes: 15,
+      intensity: "Moderate",
+      rpe: 7,
+      muscles: ["quads", "hamstrings", "calves", "glutes"],
+      tags: ["Treadmill Run", "15 Min", "Progression"],
+      cues: "Gradually build speed each block from easy jog to strong threshold finish."
+    },
+    {
+      id: "tm-ibx-15-int",
+      audience: "adult",
+      ytId: "NP2do0UZKYA",
+      title: "15-Min Interval Treadmill Run (60s On / 30s Off)",
+      creator: "IBX Running",
+      channelId: "ibx-running",
+      trustedTop10: true,
+      category: "treadmill",
+      workoutType: "treadmill",
+      coach: "female",
+      minutes: 15,
+      intensity: "High",
+      rpe: 8,
+      muscles: ["quads", "hamstrings", "calves", "glutes", "core"],
+      tags: ["Treadmill Run", "15 Min", "Intervals"],
+      cues: "Classic 60-second run efforts with 30-second active jog recoveries."
+    },
+    {
+      id: "box-nate-15",
+      audience: "adult",
+      ytId: "xy4TsszEKIU",
+      title: "15-Min Boxing Workout — Round 1",
+      creator: "NateBowerFitness",
+      channelId: "nate-bower",
+      trustedTop10: true,
+      category: "boxing",
+      workoutType: "boxing",
+      coach: "male",
+      minutes: 15,
+      intensity: "High",
+      rpe: 8,
+      muscles: ["shoulders", "core", "chest", "triceps", "calves"],
+      tags: ["Boxing", "15 Min", "Combos"],
+      cues: "Crisp jab-cross-hook combinations with active boxing footwork rounds."
+    },
+    {
+      id: "box-nate-20",
+      audience: "adult",
+      ytId: "KCIIwmX_0_A",
+      title: "20-Min Standing Shadow Boxing & Conditioning",
+      creator: "NateBowerFitness",
+      channelId: "nate-bower",
+      trustedTop10: true,
+      category: "boxing",
+      workoutType: "boxing",
+      coach: "male",
+      minutes: 20,
+      intensity: "High",
+      rpe: 8,
+      muscles: ["shoulders", "core", "quads", "calves", "triceps"],
+      tags: ["Boxing", "20 Min", "No Equipment"],
+      cues: "All-standing shadow boxing combos mixed with defensive slips and athletic conditioning."
+    },
+    {
+      id: "box-nate-30",
+      audience: "all",
+      ytId: "66vv6WeAPyM",
+      title: "30-Min Low-Impact Boxing Workout (All Levels)",
+      creator: "NateBowerFitness",
+      channelId: "nate-bower",
+      trustedTop10: true,
+      category: "boxing",
+      workoutType: "boxing",
+      coach: "male",
+      minutes: 30,
+      intensity: "Moderate",
+      rpe: 7,
+      muscles: ["shoulders", "core", "lats", "quads", "calves"],
+      tags: ["Boxing", "30 Min", "Low Impact"],
+      cues: "Accessible rhythm boxing rounds with controlled footwork and zero jumping."
+    },
+    {
+      id: "core-madfit-10",
+      audience: "all",
+      ytId: "PZrYZfe5WbY",
+      title: "10-Min Daily Abs & Total Core Routine",
+      creator: "MadFit",
+      channelId: "madfit",
+      trustedTop10: true,
+      category: "core",
+      workoutType: "core",
+      coach: "female",
+      minutes: 10,
+      intensity: "Moderate",
+      rpe: 6,
+      muscles: ["core", "lowerBack", "shoulders"],
+      tags: ["Core", "10 Min", "No Equipment"],
+      cues: "Focused 10-minute floor core circuit hitting upper abs, lower abs, and obliques."
+    },
+    {
+      id: "hiit-jt-15-tempo",
+      audience: "adult",
+      ytId: "XSvialMWZQo",
+      title: "15-Min Tempo HIIT (No Equipment, No Repeat)",
+      creator: "Juice & Toya",
+      channelId: "juice-and-toya",
+      trustedTop10: true,
+      category: "hiit",
+      workoutType: "hiit",
+      coach: "mix",
+      minutes: 15,
+      intensity: "High",
+      rpe: 8,
+      muscles: ["quads", "glutes", "core", "shoulders", "calves"],
+      tags: ["HIIT", "15 Min", "Dual Coach"],
+      cues: "Upbeat no-repeat bodyweight HIIT with live high- and low-impact coach scaling."
+    },
+    {
+      id: "hiit-jt-15-low",
+      audience: "all",
+      ytId: "Z3R67XS1swE",
+      title: "15-Min Low-Impact Strength × HIIT (No Equipment)",
+      creator: "Juice & Toya",
+      channelId: "juice-and-toya",
+      trustedTop10: true,
+      category: "hiit",
+      workoutType: "hiit",
+      coach: "mix",
+      minutes: 15,
+      intensity: "Moderate",
+      rpe: 7,
+      muscles: ["quads", "glutes", "core", "chest", "shoulders"],
+      tags: ["HIIT", "15 Min", "Low Impact"],
+      cues: "Joint-friendly bodyweight intervals blending steady strength and cardio bursts."
+    },
+    {
+      id: "hiit-ga-15-sweat",
+      audience: "adult",
+      ytId: "_3hoz1zATys",
+      title: "15-Min Sweaty No-Repeat HIIT Cardio",
+      creator: "growingannanas",
+      channelId: "growingannanas",
+      trustedTop10: true,
+      category: "hiit",
+      workoutType: "hiit",
+      coach: "female",
+      minutes: 15,
+      intensity: "High",
+      rpe: 9,
+      muscles: ["quads", "glutes", "calves", "core", "shoulders"],
+      tags: ["HIIT", "15 Min", "No Repeat"],
+      cues: "High-tempo non-stop bodyweight cardio circuit with on-screen work/rest timer."
+    },
+    {
+      id: "str-cg-45-upper",
+      audience: "adult",
+      ytId: "lVwWngzU498",
+      title: "45-Min Upper Body Dumbbells & Bodyweight (EPIC II)",
+      creator: "Caroline Girvan",
+      channelId: "caroline-girvan",
+      trustedTop10: true,
+      category: "strength",
+      workoutType: "strength",
+      coach: "female",
+      minutes: 45,
+      intensity: "High",
+      rpe: 8,
+      muscles: ["chest", "lats", "shoulders", "biceps", "triceps", "traps"],
+      tags: ["Strength", "45 Min", "Upper Body"],
+      cues: "Comprehensive 45-minute dumbbell and bodyweight upper-body push/pull session."
+    },
+    {
+      id: "str-cg-45-legs",
+      audience: "adult",
+      ytId: "DENm10PI8Xc",
+      title: "45-Min Dumbbell Leg & Glute Strength",
+      creator: "Caroline Girvan",
+      channelId: "caroline-girvan",
+      trustedTop10: true,
+      category: "strength",
+      workoutType: "strength",
+      coach: "female",
+      minutes: 45,
+      intensity: "High",
+      rpe: 9,
+      muscles: ["quads", "glutes", "hamstrings", "calves", "core"],
+      tags: ["Strength", "45 Min", "Lower Body"],
+      cues: "Deep lower-body dumbbell session targeting squats, hinges, lunges, and glutes."
+    },
+    {
+      id: "mob-ywa-5-morning",
+      audience: "all",
+      ytId: "4C-gxOE0j7s",
+      title: "5-Min Morning Yoga Quickie",
+      creator: "Yoga With Adriene",
+      channelId: "yoga-with-adriene",
+      trustedTop10: true,
+      category: "mobility",
+      workoutType: "mobility",
+      coach: "female",
+      minutes: 5,
+      intensity: "Low",
+      rpe: 2,
+      muscles: ["lowerBack", "shoulders", "hamstrings", "core"],
+      tags: ["Mobility/Yoga", "5 Min", "Quick Reset"],
+      cues: "Crisp 5-minute breath and spine opener to wake up stiff joints."
+    },
+    {
+      id: "mob-thuy-10-stretch",
+      audience: "all",
+      ytId: "zQxsu1MszS4",
+      title: "10-Min Morning Yoga Stretch & Release",
+      creator: "Thuy Yoga",
+      channelId: null,
+      trustedTop10: false,
+      category: "mobility",
+      workoutType: "mobility",
+      coach: "female",
+      minutes: 10,
+      intensity: "Low",
+      rpe: 2,
+      muscles: ["hamstrings", "lowerBack", "shoulders", "glutes"],
+      tags: ["Mobility/Yoga", "10 Min", "Full Body Stretch"],
+      cues: "Gentle 10-minute head-to-toe stretch relieving morning or post-session tightness."
     }
   ];
+
+  // Canonical Workout Type & Concise 3–5 Exercise Bullets + Full Breakdown per Video
+  const WORKOUT_DETAILS = {
+    "tm-hiit-20": {
+      workoutType: "treadmill",
+      exercises: ["3-min easy warm-up jog + stride drills", "Block 1: 45s fast surge / 45s recovery jog", "Block 2: 60s hard run / 30s jog repeats", "Block 3: 30s sprint pushes + 2-min cool-down walk"],
+      breakdown: { warmup: "3-min progressive walk-to-jog warm-up & cadence check", main: "3 coached HIIT interval blocks alternating fast surges (30s–60s) with controlled active jog recoveries", cooldown: "2-min gradual pace drop & easy walk flush" }
+    },
+    "tm-speed-20": {
+      workoutType: "treadmill",
+      exercises: ["3-min relaxed warm-up jog", "Short 30s speed-play pickups to sharpen cadence", "Rolling 1-min fast pace pushes with recovery jogs", "Final 60s strong finish + easy walk cool-down"],
+      breakdown: { warmup: "3-min easy pace build-up", main: "Structured speed-play pickups (30s–60s) targeting leg turnover and crisp running form", cooldown: "2-min recovery walk and steady breathing" }
+    },
+    "tm-tempo-30": {
+      workoutType: "treadmill",
+      exercises: ["5-min aerobic warm-up build", "3 sustained tempo pace blocks (5–6 min each)", "Controlled 90s easy jog recoveries between blocks", "Final pace kick + 3-min walk cool-down"],
+      breakdown: { warmup: "5-min easy aerobic build to running rhythm", main: "Sustained tempo threshold blocks with steady breathing cues and short active recoveries", cooldown: "3-min gentle slowdown to walking pace" }
+    },
+    "tm-prog-30": {
+      workoutType: "treadmill",
+      exercises: ["5-min comfortable base pace warm-up", "Progressive speed climbs every 3–4 minutes", "Threshold cruising block with posture cues", "Fastest final 2-min push + 3-min cool-down walk"],
+      breakdown: { warmup: "5-min relaxed base jog", main: "Step-by-step speed progression climbing from easy to comfortably hard pace", cooldown: "3-min deceleration walk" }
+    },
+    "tm-male-20": {
+      workoutType: "treadmill",
+      exercises: ["3-min brisk walk to light jog warm-up", "Structured 60s run / 60s recovery build-up rounds", "Mid-session speed ladder pushes", "Strong 60s final sprint + 2-min walk cool-down"],
+      breakdown: { warmup: "3-min gradual ramp-up", main: "Coached interval build-up rounds with live speed cues suitable for beginners to intermediates", cooldown: "2-min easy recovery walk" }
+    },
+    "tm-male-30-circuit": {
+      workoutType: "treadmill",
+      exercises: ["Treadmill warm-up jog + speed rounds", "Floor circuit: bodyweight squats & push-ups", "Treadmill hill/speed interval pushes", "Floor conditioning: mountain climbers & planks"],
+      breakdown: { warmup: "4-min treadmill jog and dynamic mobility", main: "Hybrid bootcamp alternating 3–4 min treadmill surges with off-treadmill bodyweight circuits", cooldown: "3-min recovery walk and light stretch" }
+    },
+    "tm-rpe-30": {
+      workoutType: "treadmill",
+      exercises: ["5-min RPE 4–5 easy warm-up jog", "Effort-guided RPE 7–8 speed intervals", "Active RPE 4 recovery jogs between surges", "3-min easy cool-down walk"],
+      breakdown: { warmup: "5-min easy feel-based warm-up", main: "1–10 effort-guided speed intervals adaptable to any treadmill pace", cooldown: "3-min relaxed cool-down walk" }
+    },
+    "tm-male-gtn-30": {
+      workoutType: "treadmill",
+      exercises: ["5-min cadence warm-up drills", "High-cadence speed intervals (90s efforts)", "Controlled recovery jog windows", "Closing pace kick + 3-min cool-down"],
+      breakdown: { warmup: "5-min smooth cadence build", main: "Structured interval blocks focusing on running economy and quick foot turnover", cooldown: "3-min progressive slowdown" }
+    },
+    "tm-ibx-10-shred": {
+      workoutType: "treadmill",
+      exercises: ["90s rapid warm-up jog", "30s/30s fast sprint & recovery intervals", "45s intense speed push block", "Final 30s all-out sprint + 60s cool-down walk"],
+      breakdown: { warmup: "90s brisk walk-to-jog ramp", main: "Back-to-back high-intensity sprint surges with brief active recoveries", cooldown: "60s gradual walk down" }
+    },
+    "tm-ibx-10-little": {
+      workoutType: "treadmill",
+      exercises: ["2-min easy jog warm-up", "Short 30s–45s push pace intervals", "Easy recovery jogs between pushes", "Strong 45s closing run + quick walk down"],
+      breakdown: { warmup: "2-min easy pace start", main: "Accessible 10-minute interval surges built for a fast energy boost", cooldown: "60s relaxed cool-down walk" }
+    },
+    "tm-erin-10-hiit": {
+      workoutType: "treadmill",
+      exercises: ["2-min progressive warm-up jog", "Fast 30s speed surges with 30s recoveries", "Mid-run speed pickup challenge", "Big 60s finish push + 60s walk cool-down"],
+      breakdown: { warmup: "2-min warm-up jog", main: "Punchy 30s–60s speed intervals building to a strong finish", cooldown: "60s walk & catch breath" }
+    },
+    "tm-ibx-15-prog": {
+      workoutType: "treadmill",
+      exercises: ["3-min easy base pace warm-up", "Speed increases every 2–3 minutes", "Steady tempo push through final 4 minutes", "2-min recovery walk cool-down"],
+      breakdown: { warmup: "3-min relaxed jog", main: "Continuous progressive pace climb finishing at strong threshold effort", cooldown: "2-min easy walk" }
+    },
+    "tm-ibx-15-int": {
+      workoutType: "treadmill",
+      exercises: ["2.5-min warm-up jog", "60s strong run / 30s recovery jog repeats", "Mid-workout cadence & posture focus", "Final 60s kick + 2-min walk cool-down"],
+      breakdown: { warmup: "2.5-min smooth jog warm-up", main: "Classic 60s-on / 30s-off interval rounds building speed and stamina", cooldown: "2-min recovery walk" }
+    },
+    "str-mix-td-30": {
+      workoutType: "strength",
+      exercises: ["Dumbbell goblet squats & reverse lunges", "Bent-over dumbbell rows & chest presses", "Romanian deadlifts (RDLs) & overhead presses", "Core finishers + standing stretch"],
+      breakdown: { warmup: "3-min dynamic joint prep & bodyweight squats", main: "Compound full-body dumbbell circuits pairing lower-body, upper-body push/pull, and power rounds", cooldown: "2-min full-body cool-down stretch" }
+    },
+    "str-mix-td-home30": {
+      workoutType: "strength",
+      exercises: ["Dumbbell front squats & split squats", "Single-arm / dual bent-over rows", "Floor chest press & shoulder press", "Plank pull-throughs & glute bridges"],
+      breakdown: { warmup: "3-min shoulder rolls, hinges, and light lunges", main: "Single-pair dumbbell strength circuits hitting legs, back, chest, shoulders, and core", cooldown: "2-min standing hamstring & chest stretch" }
+    },
+    "str-f-cg-mighty": {
+      workoutType: "strength",
+      exercises: ["Controlled tempo dumbbell squats & RDLs", "Push-ups & heavy dumbbell chest presses", "Renegade / bent-over rows & lateral raises", "Static lunges & glute bridge finisher"],
+      breakdown: { warmup: "Short mobility primer (optional extra warm-up)", main: "Timer-driven slow-tempo compound dumbbell sets focused on muscle tension", cooldown: "2-min hip, back, and shoulder stretch" }
+    },
+    "str-f-cg-epic": {
+      workoutType: "strength",
+      exercises: ["Beginner-paced dumbbell squats & hip hinges", "Alternating dumbbell shoulder presses", "Supported rows & floor presses", "Controlled bodyweight core holds"],
+      breakdown: { warmup: "3-min gentle dynamic movement prep", main: "Balanced work-to-rest intervals teaching clean dumbbell form across all major muscles", cooldown: "2-min full-body stretch" }
+    },
+    "str-f-sc-mob30": {
+      workoutType: "strength",
+      exercises: ["Mobility flow: hip openers & thoracic twists", "Dumbbell squats, reverse lunges, and RDLs", "Overhead press & bent-over back rows", "Guided post-lift stretch & decompression"],
+      breakdown: { warmup: "4-min coached dynamic mobility warm-up", main: "Full-body dumbbell strength rounds paired with active mobility work", cooldown: "4-min coached stretching cool-down" }
+    },
+    "str-f-sc-comp30": {
+      workoutType: "strength",
+      exercises: ["Goblet squats & weighted glute bridges", "Dumbbell chest press, curls & tricep extensions", "Bent-over rows & standing shoulder presses", "Core brace circuit + coached cool-down"],
+      breakdown: { warmup: "3-min full-body dynamic warm-up", main: "Complete upper/lower dumbbell circuits with real-time tempo coaching", cooldown: "3-min guided full-body cool-down" }
+    },
+    "str-f-sc-floor30": {
+      workoutType: "strength",
+      exercises: ["Floor dumbbell chest press & skullcrushers", "Glute bridge marches & single-leg bridges", "Tall-kneeling overhead presses & curls", "Dead bugs, hollow holds & mat stretch"],
+      breakdown: { warmup: "3-min mat mobility & cat-cow prep", main: "100% floor-based low-impact dumbbell strength targeting glutes, chest, arms, and core", cooldown: "3-min supine hip & spine stretch" }
+    },
+    "str-f-madfit-db20": {
+      workoutType: "strength",
+      exercises: ["Quiet goblet squats & sumo squats", "Reverse lunges with bicep curls", "Bent-over dumbbell rows & shoulder presses", "Standing core crunches (zero jumping)"],
+      breakdown: { warmup: "2-min low-impact standing warm-up", main: "Apartment-friendly zero-jumping dumbbell strength circuit in a small space", cooldown: "2-min easy stretch" }
+    },
+    "str-f-madfit-bw20": {
+      workoutType: "strength",
+      exercises: ["Bodyweight squats & slow pulsing lunges", "Modified/full push-ups & tricep dips", "Glute bridges & bird-dog core stability", "Forearm plank holds (zero jumping)"],
+      breakdown: { warmup: "2-min gentle joint warm-up", main: "No-equipment, zero-jumping bodyweight toning circuit great for beginners", cooldown: "2-min relaxing stretch" }
+    },
+    "str-f-ga-30": {
+      workoutType: "hiit",
+      exercises: ["50s work / 10s rest no-repeat dumbbell flow", "Squat-to-press & dumbbell swings", "Alternating lunges & renegade rows", "Weighted core twists & athletic finishers"],
+      breakdown: { warmup: "3-min upbeat full-body warm-up", main: "High-energy 50s/10s no-repeat athletic dumbbell HIIT rounds", cooldown: "3-min stretch & recovery breathing" }
+    },
+    "str-mix-jt-upper": {
+      workoutType: "strength",
+      exercises: ["Dumbbell chest press & incline/floor flies", "Bent-over rows & reverse flies", "Overhead shoulder press & lateral raises", "Bicep curls & overhead tricep extensions"],
+      breakdown: { warmup: "2.5-min arm circles, shoulder openers, and scap squeezes", main: "Focused push/pull upper-body dumbbell split with dual beginner/advanced pacing", cooldown: "2-min chest, lat, and arm stretch" }
+    },
+    "str-mix-jt-lower": {
+      workoutType: "strength",
+      exercises: ["Dumbbell goblet squats & sumo squats", "Reverse & lateral lunges", "Romanian deadlifts (RDLs) & calf raises", "Glute bridge drive finisher"],
+      breakdown: { warmup: "2.5-min hip circles, glute activation, and bodyweight squats", main: "Lower-body dumbbell power rounds targeting quads, glutes, and hamstrings", cooldown: "2-min quad, hamstring, and figure-4 stretch" }
+    },
+    "str-m-ch-full": {
+      workoutType: "hiit",
+      exercises: ["Explosive push-ups & shoulder taps", "Jump/bodyweight squats & lunges", "Burpees & mountain climber bursts", "High-tempo hollow body & plank core finisher"],
+      breakdown: { warmup: "2-min quick bodyweight activation", main: "Fast-paced athletic bodyweight conditioning & core circuit", cooldown: "2-min recovery breathing & stretch" }
+    },
+    "str-m-fw-upper": {
+      workoutType: "strength",
+      exercises: ["Standing dumbbell shoulder press & front raises", "Bent-over dumbbell rows & upright rows", "Floor chest press & push-up burnout", "Alternating bicep curls & tricep kickbacks"],
+      breakdown: { warmup: "2-min shoulder & upper-back mobility", main: "Structured upper-body dumbbell sculpt hitting shoulders, back, chest, and arms", cooldown: "2-min upper-body stretch" }
+    },
+    "str-cg-45-upper": {
+      workoutType: "strength",
+      exercises: ["Heavy dumbbell chest press & push-up supersets", "Single-arm & dual bent-over back rows", "Arnold presses, lateral & rear delt raises", "Bicep curl + tricep extension burnout finisher"],
+      breakdown: { warmup: "4-min upper-body dynamic warm-up", main: "45-minute EPIC II upper-body dumbbell & bodyweight hypertrophy blocks", cooldown: "3-min chest, shoulder, and lat stretch" }
+    },
+    "str-cg-45-legs": {
+      workoutType: "strength",
+      exercises: ["Heavy dumbbell squats & heel-elevated squats", "Romanian deadlifts (RDLs) & sumo deadlifts", "Bulgarian split squats & reverse lunges", "Weighted glute bridges & calf raise finisher"],
+      breakdown: { warmup: "4-min hip & ankle mobility primer", main: "45-minute structured lower-body strength blocks targeting quads, hamstrings, and glutes", cooldown: "3-min deep leg & hip cool-down" }
+    },
+    "box-nate-15": {
+      workoutType: "boxing",
+      exercises: ["Guard stance & jab-cross rhythm warm-up", "3-min boxing rounds: 1-2-3-2 hook combos", "Slips, rolls, and uppercut power bursts", "Final speed-punch burnout round"],
+      breakdown: { warmup: "2-min shadow stance, shoulder looseners, and footwork", main: "High-energy coached boxing combo rounds with defensive head movement", cooldown: "1.5-min shoulder & calf stretch" }
+    },
+    "box-nate-20": {
+      workoutType: "boxing",
+      exercises: ["All-standing boxing footwork & jab warm-up", "Shadow boxing combos (jabs, crosses, hooks, uppercuts)", "Slip-and-counter defensive conditioning intervals", "Standing core & rapid punch-out finisher"],
+      breakdown: { warmup: "3-min light shadow boxing and bounce", main: "20-minute all-standing no-equipment boxing and cardio conditioning rounds", cooldown: "2-min standing shoulder & back stretch" }
+    },
+    "box-nate-30": {
+      workoutType: "boxing",
+      exercises: ["Low-impact rhythm stance & basic punch drill", "Progressive jab-cross-hook-uppercut rounds", "Controlled bob-and-weave conditioning (no jumping)", "Active recovery footwork + full-body cool-down"],
+      breakdown: { warmup: "4-min accessible boxing warm-up", main: "30-minute low-impact, all-levels coached boxing rounds building endurance without joint pounding", cooldown: "3-min shoulder, hip, and calf cool-down" }
+    },
+    "core-madfit-10": {
+      workoutType: "core",
+      exercises: ["Dead bugs & heel taps for deep core activation", "Bicycle crunches & toe reaches", "Reverse crunches & flutter kicks", "Forearm plank & side plank holds"],
+      breakdown: { warmup: "60s gentle spinal tilt & breath bracing", main: "Continuous 10-minute floor core circuit hitting upper abs, lower abs, and obliques", cooldown: "60s cobra stretch & child's pose" }
+    },
+    "hiit-jt-15-tempo": {
+      workoutType: "hiit",
+      exercises: ["Tempo bodyweight squats & speed skaters", "High knees / low-impact march drives", "Push-up to shoulder tap & mountain climbers", "Squat pulses & plank jack finisher"],
+      breakdown: { warmup: "2-min dynamic standing warm-up", main: "No-repeat tempo HIIT intervals with dual coach high/low-impact options", cooldown: "2-min standing stretch" }
+    },
+    "hiit-jt-15-low": {
+      workoutType: "hiit",
+      exercises: ["Reverse lunge to knee drive (no jumping)", "Walkout inchworms & controlled push-ups", "Sumo squat pulses & lateral step-touches", "Standing oblique crunches & plank hold"],
+      breakdown: { warmup: "2-min joint-friendly warm-up", main: "15-minute low-impact strength-meets-HIIT bodyweight rounds", cooldown: "2-min relaxed stretch" }
+    },
+    "hiit-ga-15-sweat": {
+      workoutType: "hiit",
+      exercises: ["Fast squat jumps & alternating lunges", "Burpee / step-back conditioning intervals", "Skater hops & high-knee sprints", "Mountain climbers & plank-up finisher"],
+      breakdown: { warmup: "2-min cardio ramp-up", main: "Non-stop 15-minute no-repeat athletic HIIT cardio circuit", cooldown: "2-min heart-rate recovery & stretch" }
+    },
+    "mob-ywa-5-morning": {
+      workoutType: "mobility",
+      exercises: ["Seated breath check-in & neck/shoulder rolls", "Cat-cow spinal waves", "Downward-facing dog pedal stretch", "Gentle forward fold & upward salute"],
+      breakdown: { warmup: "60s grounding breath & neck release", main: "Gentle 3-minute spine, shoulder, and hamstring wake-up flow", cooldown: "60s tall posture reset" }
+    },
+    "mob-thuy-10-stretch": {
+      workoutType: "mobility",
+      exercises: ["Neck, chest & side-body opening stretches", "Cat-cow & thread-the-needle upper back release", "Low lunge hip flexor & hamstring stretch", "Child's pose decompression"],
+      breakdown: { warmup: "2-min slow breathing & gentle neck tilts", main: "6-minute head-to-toe joint & muscle tension release flow", cooldown: "2-min restful child's pose" }
+    },
+    "mob-f-ywa-20": {
+      workoutType: "mobility",
+      exercises: ["Cat-cow & gentle thoracic spine twists", "Downward dog & slow hamstring lengthening", "Low lunge hip opener & pigeon/figure-4", "Supine spinal twist & restful breathing"],
+      breakdown: { warmup: "3-min calm breathing & neck/shoulder release", main: "14-minute full-body gentle yoga stretch unwinding hips, back, and legs", cooldown: "3-min supine relaxation" }
+    },
+    "mob-f-ywa-run18": {
+      workoutType: "mobility",
+      exercises: ["Standing calf & Achilles stretch", "Half-splits hamstring lengthener", "Low lunge quad & hip flexor opener", "Reclined figure-4 glute & IT-band release"],
+      breakdown: { warmup: "2-min heart-rate lowering breath", main: "13-minute runner-specific lower-body & hip recovery flow", cooldown: "3-min legs-up/supine reset" }
+    },
+    "mob-f-ywa-6": {
+      workoutType: "mobility",
+      exercises: ["Standing side stretches & forward fold", "Low lunge hip flexor release", "Downward dog calf & back stretch", "Child's pose breath reset"],
+      breakdown: { warmup: "60s slow exhale & shoulder drop", main: "4-minute post-workout stretch targeting hips, spine, and hamstrings", cooldown: "60s calming child's pose" }
+    },
+    "mob-f-cf-15": {
+      workoutType: "mobility",
+      exercises: ["90/90 hip rotations & ankle mobility", "World's greatest stretch thoracic openers", "Active hamstring & adductor mobility", "Shoulder decompression & child's pose"],
+      breakdown: { warmup: "2-min breath & spinal articulation", main: "11-minute athletic joint-range mobility sequence for hips, spine, and shoulders", cooldown: "2-min deep breathing reset" }
+    },
+    "mob-m-sv-15": {
+      workoutType: "mobility",
+      exercises: ["Lower-back knees-to-chest decompression", "Hamstring & glute figure-4 floor stretches", "Thoracic open-book twists", "Quad & hip flexor release"],
+      breakdown: { warmup: "2-min gentle breath & pelvic tilts", main: "11-minute targeted soreness-relief stretch routine", cooldown: "2-min full-body relaxation" }
+    },
+    "mob-f-gs-15": {
+      workoutType: "mobility",
+      exercises: ["Downward dog calf & hamstring flush", "Lizard lunge deep hip opener", "Seated forward fold & glute stretch", "Supine lower-back twist"],
+      breakdown: { warmup: "2-min standing shake-out & breath", main: "11-minute post-run lower-body recovery flow", cooldown: "2-min calm recovery pose" }
+    },
+    "youth-ben-15": {
+      workoutType: "strength",
+      exercises: ["Athletic stance quick-feet warm-up", "Bodyweight squats & balanced reverse lunges", "Controlled push-ups & bear crawl holds", "Lateral hops & core plank finish"],
+      breakdown: { warmup: "3-min dynamic athletic footwork & arm swings", main: "10-minute joint-safe youth bodyweight strength and movement control", cooldown: "2-min light stretch" }
+    },
+    "youth-agility-15": {
+      workoutType: "hiit",
+      exercises: ["Fast-feet ladder & line-hop drills", "Lateral shuffle & stick-landing balance", "Split-stance reaction footwork", "Core balance holds & cool-down"],
+      breakdown: { warmup: "3-min light bounce & ankle warm-up", main: "10-minute agility, coordination, and change-of-direction drills", cooldown: "2-min balance & stretch" }
+    },
+    "youth-sports-15": {
+      workoutType: "hiit",
+      exercises: ["Multi-directional athletic hops & shuffles", "Squat-to-reach & skater stick landings", "Plank shoulder taps & mountain climbers", "Active cool-down stretches"],
+      breakdown: { warmup: "3-min sports-style dynamic warm-up", main: "10-minute fun youth sports conditioning circuit", cooldown: "2-min recovery stretch" }
+    }
+  };
+
+  WORKOUTS.forEach((w) => {
+    const det = WORKOUT_DETAILS[w.id];
+    if (det) {
+      w.workoutType = det.workoutType;
+      w.exercises = det.exercises;
+      w.breakdown = det.breakdown;
+    } else {
+      w.workoutType = w.workoutType || (w.category === "youth" ? "hiit" : w.category) || "strength";
+      w.exercises = w.exercises || [w.cues || "Guided workout session"];
+      w.breakdown = w.breakdown || { warmup: "2–3 min dynamic warm-up", main: w.cues || "Main workout session", cooldown: "2 min cool-down stretch" };
+    }
+  });
 
   // 8 Fundamental 3D Biomechanical Exercises
   const EXERCISES_3D = [
@@ -994,6 +1536,47 @@
     return swapOrder ? upper.concat(legs) : legs.concat(upper);
   }
 
+  const DURATION_FILTERS = [
+    { id: "all", label: "All" },
+    { id: 5,     label: "5 min" },
+    { id: 10,    label: "10 min" },
+    { id: 15,    label: "15 min" },
+    { id: 20,    label: "20 min" },
+    { id: 30,    label: "30 min" },
+    { id: 45,    label: "45 min" },
+    { id: 60,    label: "60 min" }
+  ];
+
+  const TYPE_FILTERS = [
+    { id: "all",       label: "All" },
+    { id: "treadmill", label: "Treadmill Run" },
+    { id: "strength",  label: "Strength" },
+    { id: "hiit",      label: "HIIT" },
+    { id: "core",      label: "Core" },
+    { id: "boxing",    label: "Boxing" },
+    { id: "mobility",  label: "Mobility/Yoga" }
+  ];
+
+  function getWorkoutTypeMeta(typeId) {
+    return TYPE_FILTERS.find((t) => t.id === typeId) || { id: "strength", label: "Strength" };
+  }
+
+  function filterWorkoutsStrict({ mode, duration, type, favoritesOnly, favorites, customVideos }) {
+    const allowed = getWorkoutsForMode(mode, customVideos);
+    const favSet = new Set(Array.isArray(favorites) ? favorites : []);
+    return allowed.filter((w) => {
+      if (favoritesOnly && !favSet.has(w.id)) return false;
+      if (duration !== "all" && duration !== "" && duration != null) {
+        if (Number(w.minutes) !== Number(duration)) return false;
+      }
+      if (type && type !== "all") {
+        const wType = w.workoutType || (w.category === "youth" ? "hiit" : w.category);
+        if (wType !== type) return false;
+      }
+      return true;
+    });
+  }
+
   const FOCUS_CHIPS = [
     { id: "auto",     label: "Auto",         short: "Auto" },
     { id: "upper",    label: "Upper",        short: "Upper" },
@@ -1075,6 +1658,8 @@
     MUSCLES,
     WORKOUTS,
     EXERCISES_3D,
+    DURATION_FILTERS,
+    TYPE_FILTERS,
     FOCUS_CHIPS,
     WEEK_DAYS,
     DEFAULT_CHECKLIST,
@@ -1090,6 +1675,8 @@
     getDefaultWorkoutForProfile,
     buildSplitQueue,
     getFocusMeta,
+    getWorkoutTypeMeta,
+    filterWorkoutsStrict,
     isWorkoutAllowedForMode,
     getWorkoutsForMode,
     getWorkoutsForFocus,

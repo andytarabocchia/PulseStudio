@@ -14,12 +14,23 @@
   const GUIDE = window.PulseGuide;
 
   const ui = {
-    view: "home",           // 'home' | 'tools'
+    view: "home",           // 'home' | 'favorites' | 'tools'
     toolsTab: "recovery",   // 'recovery' | 'log' | 'nutrition' | 'devices' | 'settings'
     selectedDay: null,      // null = today's weekday ('Mon'..'Sun')
     prefsOpen: false,
     guidedActive: false,    // active 3D Guided timer session
     planAddType: "3d",      // '3d' | 'youtube'
+    browseDuration: "all",  // 'all' | 5 | 10 | 15 | 20 | 30 | 45 | 60
+    browseType: "all",      // 'all' | 'treadmill' | 'strength' | 'hiit' | 'core' | 'boxing' | 'mobility'
+    favDuration: "all",
+    favType: "all",
+    addCustomOpen: false,
+    previewWorkoutId: null,
+    activeWorkoutId: null,
+    ytStartOffset: 0,
+    ytPlayer: null,
+    ytPreviewPlayer: null,
+    ytApiLoading: false,
     recoveryTab: "map",     // 'map' | 'devices'
     logTab: "workout",      // 'workout' | 'lift'
     logEffort: 7,           // 4 Easy | 7 Moderate | 9 Hard
@@ -69,7 +80,121 @@
   }
 
   function ytThumb(ytId) {
-    return `https://i.ytimg.com/vi/${encodeURIComponent(ytId)}/hqdefault.jpg`;
+    return `https://img.youtube.com/vi/${encodeURIComponent(ytId)}/hqdefault.jpg`;
+  }
+
+  function sanitizeExternalUrl(raw) {
+    const t = String(raw || "").trim();
+    if (!t) return "";
+    try {
+      const u = new URL(t);
+      if (u.protocol === "https:" || u.protocol === "http:") return u.href;
+    } catch (_) {}
+    return "";
+  }
+
+  // ---------- Music Mode & YouTube IFrame Embed / Timestamp Manager ----------
+  function ensureYouTubeIframeAPI() {
+    if (window.YT && window.YT.Player) return;
+    if (ui.ytApiLoading) return;
+    ui.ytApiLoading = true;
+    const prevReady = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      if (typeof prevReady === "function") prevReady();
+      attachYouTubePlayers();
+    };
+    const tag = document.createElement("script");
+    tag.src = "https://www.youtube.com/iframe_api";
+    tag.async = true;
+    document.head.appendChild(tag);
+  }
+
+  function buildYouTubeEmbedUrl(ytId, opts) {
+    const o = opts || {};
+    const musicOn = Boolean(o.musicMode);
+    const startSec = Math.max(0, Math.floor(Number(o.startSec) || 0));
+    const params = new URLSearchParams();
+    params.set("rel", "0");
+    params.set("modestbranding", "1");
+    params.set("playsinline", "1");
+    params.set("enablejsapi", "1");
+    if (window.location && window.location.origin && window.location.origin !== "null") {
+      params.set("origin", window.location.origin);
+    }
+    params.set("autoplay", o.autoplay ? "1" : "0");
+    if (startSec > 0) params.set("start", String(startSec));
+    if (musicOn) {
+      params.set("mute", "1");
+      params.set("cc_load_policy", "1");
+      params.set("cc_lang_pref", "en");
+    } else {
+      params.set("mute", "0");
+    }
+    return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(ytId)}?${params.toString()}`;
+  }
+
+  function destroyYouTubePlayerHandles() {
+    if (ui.ytPlayer) { try { ui.ytPlayer.destroy(); } catch (_) {} ui.ytPlayer = null; }
+    if (ui.ytPreviewPlayer) { try { ui.ytPreviewPlayer.destroy(); } catch (_) {} ui.ytPreviewPlayer = null; }
+  }
+
+  function attachYouTubePlayers() {
+    if (!window.YT || !window.YT.Player) return;
+    const activeIframe = document.getElementById("active-yt-iframe");
+    if (activeIframe && !activeIframe.dataset.ytAttached) {
+      activeIframe.dataset.ytAttached = "1";
+      try {
+        ui.ytPlayer = new window.YT.Player("active-yt-iframe", { events: {} });
+      } catch (_) {}
+    }
+    const previewIframe = document.getElementById("preview-yt-iframe");
+    if (previewIframe && !previewIframe.dataset.ytAttached) {
+      previewIframe.dataset.ytAttached = "1";
+      try {
+        ui.ytPreviewPlayer = new window.YT.Player("preview-yt-iframe", { events: {} });
+      } catch (_) {}
+    }
+  }
+
+  function getLiveYouTubeTimestamp(isPreview) {
+    const handle = isPreview ? ui.ytPreviewPlayer : ui.ytPlayer;
+    try {
+      if (handle && typeof handle.getCurrentTime === "function") {
+        const cur = Number(handle.getCurrentTime());
+        if (Number.isFinite(cur) && cur > 0) return Math.floor(cur);
+      }
+    } catch (_) {}
+    if (isPreview) return Math.max(0, Math.floor(ui.ytStartOffset || 0));
+    return Math.max(0, Math.floor((ui.ytStartOffset || 0) + (ui.timerSeconds || 0)));
+  }
+
+  function renderMusicModeControlsHTML(context) {
+    const musicOn = Boolean(profileData && profileData.musicMode);
+    const playlistUrl = sanitizeExternalUrl(profileData && profileData.musicPlaylistUrl);
+    return `
+      <div class="music-mode-panel">
+        <div class="music-mode-row">
+          <button type="button" class="music-mode-btn${musicOn ? " active" : ""}" data-toggle-music-mode="${context}" aria-pressed="${musicOn ? "true" : "false"}">
+            <span aria-hidden="true">🎵</span>
+            <span>Music Mode: ${musicOn ? "ON" : "OFF"}</span>
+          </button>
+          ${playlistUrl ? `
+            <a href="${esc(playlistUrl)}" target="_blank" rel="noopener noreferrer" class="btn-secondary music-playlist-link">
+              ▶ Open YouTube Music
+            </a>
+          ` : `
+            <a href="https://music.youtube.com" target="_blank" rel="noopener noreferrer" class="btn-ghost music-playlist-link">
+              🎵 YouTube Music
+            </a>
+          `}
+        </div>
+        ${musicOn ? `
+          <div class="music-mode-badge" role="status">
+            Video muted • Captions ON — play YouTube Music in background <span style="opacity:0.78;">(captions require video caption support)</span>
+          </div>
+        ` : ""}
+      </div>
+    `;
   }
 
   function fallbackPosterSvg(title) {
@@ -716,11 +841,25 @@
 
     const titles = {
       home: ["Today", `${profileMeta.displayName} · ${themeSub}`],
+      favorites: ["Favorites", `${(profileData.favorites || []).length} saved for ${profileMeta.displayName}`],
       tools: ["Tools", "Recovery, Log, Nutrition, Devices & Settings"]
     };
     const [hTitle, hSub] = titles[ui.view] || titles.home;
     document.getElementById("header-title").textContent = hTitle;
     document.getElementById("header-subtitle").textContent = hSub;
+
+    const favCountEl = document.getElementById("sidebar-fav-count");
+    if (favCountEl) {
+      const allowedFavs = D.filterWorkoutsStrict({
+        mode: profileMeta.mode,
+        duration: "all",
+        type: "all",
+        favoritesOnly: true,
+        favorites: profileData.favorites,
+        customVideos: profileData.customVideos
+      });
+      favCountEl.textContent = String(allowedFavs.length);
+    }
 
     document.querySelectorAll("[data-view]").forEach((btn) => {
       const active = btn.dataset.view === ui.view;
@@ -1816,10 +1955,270 @@
   }
 
   function getTodayYouTubePick(focus) {
+    if (ui.activeWorkoutId) {
+      const direct = D.getWorkoutById(ui.activeWorkoutId, profileData.customVideos);
+      if (direct && D.isWorkoutAllowedForMode(direct, profileMeta.mode)) {
+        const list = D.getWorkoutsForFocus(focus, profileMeta.mode, profileMeta.coachPref, profileData.customVideos);
+        return { pick: direct, count: Math.max(1, list.length), list };
+      }
+    }
     const list = D.getWorkoutsForFocus(focus, profileMeta.mode, profileMeta.coachPref, profileData.customVideos);
     if (!list.length) return { pick: null, count: 0, list: [] };
     const idx = Math.abs(Number(profileData.swapIndex) || 0) % list.length;
     return { pick: list[idx], count: list.length, list };
+  }
+
+  // ---------- Multi-Video Browse Grid & Strict Filters (Shared by Today & Favorites) ----------
+  function renderWorkoutCardHTML(w) {
+    const isFav = profileData.favorites.includes(w.id);
+    const typeMeta = D.getWorkoutTypeMeta(w.workoutType || w.category);
+    const bullets = Array.isArray(w.exercises) && w.exercises.length
+      ? w.exercises.slice(0, 5)
+      : [w.cues || "Guided workout video"];
+
+    return `
+      <article class="browse-card" data-preview-workout="${esc(w.id)}" tabindex="0" role="button" aria-label="Preview ${esc(w.title)}">
+        <div class="browse-thumb-wrap">
+          <img src="${ytThumb(w.ytId)}" alt="${esc(w.title)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallbackPosterSvg(w.title)}';">
+          <div class="browse-thumb-badges">
+            <span class="browse-badge-dark">${w.minutes} min</span>
+            <span class="browse-badge-accent">${esc(typeMeta.label)}</span>
+          </div>
+          <button type="button" class="browse-fav-btn${isFav ? " active" : ""}" data-toggle-fav="${esc(w.id)}" aria-label="${isFav ? "Remove from Favorites" : "Add to Favorites"}" aria-pressed="${isFav ? "true" : "false"}">
+            ${isFav ? "♥" : "♡"}
+          </button>
+        </div>
+        <div class="browse-card-body">
+          <div class="browse-channel-row">
+            <span class="browse-channel-name">${esc(w.creator)}</span>
+            ${w.trustedTop10 ? `<span class="browse-top10-dot">Top 10</span>` : ""}
+          </div>
+          <h3 class="browse-card-title">${esc(w.title)}</h3>
+          <ul class="browse-exercise-list">
+            ${bullets.map((b) => `<li>${esc(b)}</li>`).join("")}
+          </ul>
+          <div class="browse-card-footer">
+            <span class="browse-preview-cta">Preview &amp; Breakdown →</span>
+          </div>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderWorkoutBrowserSectionHTML(scope) {
+    const isFavScope = scope === "favorites";
+    const activeDur = isFavScope ? ui.favDuration : ui.browseDuration;
+    const activeType = isFavScope ? ui.favType : ui.browseType;
+
+    const filtered = D.filterWorkoutsStrict({
+      mode: profileMeta.mode,
+      duration: activeDur,
+      type: activeType,
+      favoritesOnly: isFavScope,
+      favorites: profileData.favorites,
+      customVideos: profileData.customVideos
+    });
+
+    const durLabel = activeDur === "all" ? "" : `${activeDur} min`;
+    const typeLabel = activeType === "all" ? "" : D.getWorkoutTypeMeta(activeType).label;
+    const comboDesc = [durLabel, typeLabel].filter(Boolean).join(" • ");
+
+    return `
+      <section class="browse-section" aria-label="${isFavScope ? "Saved Favorites Browser" : "Browse Workout Videos"}">
+        <div class="browse-header-row">
+          <div>
+            <h2 class="card-title" style="font-size:19px;">${isFavScope ? "Your Saved Favorites" : "Browse Workouts"}</h2>
+            <p class="card-sub" style="margin:2px 0 0;">
+              ${filtered.length} ${filtered.length === 1 ? "video" : "videos"}${comboDesc ? ` matching ${esc(comboDesc)}` : ""} · Tap any card to preview
+            </p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            ${(activeDur !== "all" || activeType !== "all") ? `
+              <button type="button" class="btn-ghost" data-clear-browse-filters="${scope}">Clear Filters</button>
+            ` : ""}
+            ${!isFavScope ? `
+              <button type="button" class="btn-secondary" data-toggle-add-custom="1" aria-expanded="${ui.addCustomOpen ? "true" : "false"}">
+                ${ui.addCustomOpen ? "Close Custom Form" : "+ Add Custom URL"}
+              </button>
+            ` : ""}
+          </div>
+        </div>
+
+        ${!isFavScope && ui.addCustomOpen ? `
+          <form id="browse-add-custom-form" class="card custom-video-form">
+            <div class="card-title" style="font-size:16px;">Add Custom YouTube Workout</div>
+            <div class="form-grid-2">
+              <div class="field-group">
+                <label class="field-label" for="custom-yt-url">YouTube URL</label>
+                <input type="url" id="custom-yt-url" class="text-input" required placeholder="https://www.youtube.com/watch?v=...">
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="custom-yt-title">Workout Title (optional)</label>
+                <input type="text" id="custom-yt-title" class="text-input" maxlength="80" placeholder="e.g. 20-Min Kettlebell Flow">
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="custom-yt-duration">Duration</label>
+                <select id="custom-yt-duration" class="select-input">
+                  ${D.DURATION_FILTERS.filter((d) => d.id !== "all").map((d) => `<option value="${d.id}" ${d.id === 20 ? "selected" : ""}>${d.label}</option>`).join("")}
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="custom-yt-type">Workout Type</label>
+                <select id="custom-yt-type" class="select-input">
+                  ${D.TYPE_FILTERS.filter((t) => t.id !== "all").map((t) => `<option value="${t.id}">${t.label}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="custom-yt-bullets">Exercise Bullets (optional — one per line)</label>
+              <textarea id="custom-yt-bullets" class="text-input" rows="3" placeholder="Dynamic warm-up&#10;Goblet squats &amp; push-ups&#10;Core finisher + stretch"></textarea>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+              <button type="submit" class="btn-primary" style="flex:1;min-width:180px;">Save Custom Workout</button>
+              <button type="button" class="btn-secondary tall" data-toggle-add-custom="1">Cancel</button>
+            </div>
+          </form>
+        ` : ""}
+
+        <!-- Strict Duration Filter Chips (44px+ tap target) -->
+        <div class="filter-bar-group">
+          <div class="filter-bar-label">Duration</div>
+          <div class="filter-chip-row" role="group" aria-label="Filter by duration">
+            ${D.DURATION_FILTERS.map((d) => {
+              const isAct = String(activeDur) === String(d.id);
+              return `<button type="button" class="filter-chip${isAct ? " active" : ""}" data-browse-dur="${d.id}" data-filter-scope="${scope}" aria-pressed="${isAct ? "true" : "false"}">${esc(d.label)}</button>`;
+            }).join("")}
+          </div>
+        </div>
+
+        <!-- Strict Workout Type Filter Chips (44px+ tap target) -->
+        <div class="filter-bar-group">
+          <div class="filter-bar-label">Workout Type</div>
+          <div class="filter-chip-row" role="group" aria-label="Filter by workout type">
+            ${D.TYPE_FILTERS.map((t) => {
+              const isAct = activeType === t.id;
+              return `<button type="button" class="filter-chip${isAct ? " active" : ""}" data-browse-type="${t.id}" data-filter-scope="${scope}" aria-pressed="${isAct ? "true" : "false"}">${esc(t.label)}</button>`;
+            }).join("")}
+          </div>
+        </div>
+
+        ${filtered.length ? `
+          <div class="workout-browse-grid">
+            ${filtered.map(renderWorkoutCardHTML).join("")}
+          </div>
+        ` : `
+          <div class="card browse-empty-state">
+            <div style="font-size:16px;font-weight:800;">
+              ${isFavScope && activeDur === "all" && activeType === "all"
+                ? "No saved favorites yet"
+                : `No ${comboDesc ? `${esc(comboDesc)} ` : ""}videos found`}
+            </div>
+            <p class="card-sub" style="margin:0;">
+              ${isFavScope && activeDur === "all" && activeType === "all"
+                ? "Tap the ♡ heart icon on any workout card to build your personal favorites list."
+                : "Strict filtering only shows exact duration and workout type matches. Clear filters or add a custom YouTube link."}
+            </p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+              ${(activeDur !== "all" || activeType !== "all") ? `
+                <button type="button" class="btn-primary" style="width:auto;min-width:170px;" data-clear-browse-filters="${scope}">Clear Filters</button>
+              ` : `
+                <button type="button" class="btn-primary" style="width:auto;min-width:170px;" data-view="home">Browse Workouts</button>
+              `}
+            </div>
+          </div>
+        `}
+      </section>
+    `;
+  }
+
+  // ---------- Preview & Select Modal ----------
+  function openPreviewModal(workoutId, preserveTimestamp) {
+    const w = D.getWorkoutById(workoutId, profileData.customVideos);
+    if (!w) return;
+    ui.previewWorkoutId = w.id;
+    const modal = document.getElementById("preview-modal");
+    const box = document.getElementById("preview-modal-content");
+    if (!modal || !box) return;
+
+    const isFav = profileData.favorites.includes(w.id);
+    const typeMeta = D.getWorkoutTypeMeta(w.workoutType || w.category);
+    const startSec = typeof preserveTimestamp === "number" ? preserveTimestamp : (w.minutes <= 10 ? 20 : 45);
+    ui.ytStartOffset = startSec;
+    const embedUrl = buildYouTubeEmbedUrl(w.ytId, {
+      musicMode: Boolean(profileData.musicMode),
+      startSec,
+      autoplay: typeof preserveTimestamp === "number"
+    });
+    const bd = w.breakdown || { warmup: "2–3 min warm-up", main: w.cues || "Main workout", cooldown: "2 min cool-down" };
+    const exercises = Array.isArray(w.exercises) && w.exercises.length ? w.exercises : [w.cues || "Guided workout"];
+
+    if (ui.ytPreviewPlayer) { try { ui.ytPreviewPlayer.destroy(); } catch (_) {} ui.ytPreviewPlayer = null; }
+
+    box.innerHTML = `
+      <div class="preview-header">
+        <div>
+          <div class="today-card-badges" style="margin-bottom:6px;">
+            <span class="badge accent">${w.minutes} min</span>
+            <span class="badge">${esc(typeMeta.label)}</span>
+            <span class="badge">${esc(w.creator)}</span>
+          </div>
+          <h2 class="card-title" id="preview-heading" style="font-size:20px;">${esc(w.title)}</h2>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" class="fav-btn${isFav ? " active" : ""}" data-toggle-fav="${esc(w.id)}" aria-label="${isFav ? "Remove from Favorites" : "Save to Favorites"}" title="Save Favorite">
+            ${isFav ? "♥" : "♡"}
+          </button>
+          <button type="button" class="icon-btn" data-close-preview="1" aria-label="Close preview">×</button>
+        </div>
+      </div>
+
+      <div class="video-stage preview-video-stage">
+        <iframe id="preview-yt-iframe" src="${embedUrl}" title="Preview: ${esc(w.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+      </div>
+
+      ${renderMusicModeControlsHTML("preview")}
+
+      <div class="preview-breakdown-card">
+        <div class="field-label" style="margin-bottom:8px;">Workout Breakdown</div>
+        <ul class="preview-breakdown-list">
+          <li><strong>Warm-Up:</strong> ${esc(bd.warmup)}</li>
+          <li><strong>Main Workout:</strong> ${esc(bd.main)}</li>
+          <li><strong>Cool-Down:</strong> ${esc(bd.cooldown)}</li>
+        </ul>
+        <div class="field-label" style="margin:10px 0 6px;">Exercises &amp; Segments</div>
+        <ul class="browse-exercise-list">
+          ${exercises.map((item) => `<li>${esc(item)}</li>`).join("")}
+        </ul>
+      </div>
+
+      <div class="preview-actions">
+        <button type="button" class="btn-secondary tall" data-close-preview="1">← Back to Selection</button>
+        <button type="button" class="btn-primary" data-select-preview-workout="${esc(w.id)}">▶ Select as Workout (${w.minutes} min)</button>
+      </div>
+    `;
+
+    modal.hidden = false;
+    ensureYouTubeIframeAPI();
+    attachYouTubePlayers();
+  }
+
+  function closePreviewModal() {
+    ui.previewWorkoutId = null;
+    if (ui.ytPreviewPlayer) { try { ui.ytPreviewPlayer.destroy(); } catch (_) {} ui.ytPreviewPlayer = null; }
+    const modal = document.getElementById("preview-modal");
+    const box = document.getElementById("preview-modal-content");
+    if (box) box.innerHTML = "";
+    if (modal) modal.hidden = true;
+  }
+
+  function renderFavoritesView() {
+    const el = document.getElementById("view-favorites");
+    if (!el) return;
+    el.innerHTML = `
+      <div class="browse-page-wrap">
+        ${renderWorkoutBrowserSectionHTML("favorites")}
+      </div>
+    `;
   }
 
   function getOrdered3DPlaylist(focus) {
@@ -1891,12 +2290,21 @@
         `;
       } else {
         const isFav = profileData.favorites.includes(pick.id);
-        const embedUrl = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(pick.ytId)}?rel=0&modestbranding=1&playsinline=1&autoplay=1`;
+        const typeMeta = D.getWorkoutTypeMeta(pick.workoutType || pick.category);
+        const embedUrl = buildYouTubeEmbedUrl(pick.ytId, {
+          musicMode: Boolean(profileData.musicMode),
+          startSec: ui.ytStartOffset || 0,
+          autoplay: true
+        });
+        if (ui.playerActive && ui.ytPlayer) {
+          try { ui.ytPlayer.destroy(); } catch (_) {}
+          ui.ytPlayer = null;
+        }
 
         cardBodyHTML = `
           <div class="today-card-top">
             <div class="today-card-badges">
-              <span class="badge accent">${esc(focusMeta.label)}</span>
+              <span class="badge accent">${esc(typeMeta.label)}</span>
               <span class="badge">${pick.minutes} min</span>
               <span class="badge">${esc(pick.creator)}</span>
             </div>
@@ -1910,7 +2318,7 @@
 
           <div class="video-stage">
             ${ui.playerActive ? `
-              <iframe src="${embedUrl}" title="${esc(pick.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+              <iframe id="active-yt-iframe" src="${embedUrl}" title="${esc(pick.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
             ` : `
               <img src="${ytThumb(pick.ytId)}" alt="${esc(pick.title)}" onerror="this.onerror=null;this.src='${fallbackPosterSvg(pick.title)}';">
               <div class="video-stage-overlay">
@@ -1922,6 +2330,7 @@
           </div>
 
           ${ui.playerActive ? `
+            ${renderMusicModeControlsHTML("active")}
             <div class="session-timer-bar">
               <div>
                 <span class="badge accent" style="margin-right:8px;">LIVE</span>
@@ -1943,10 +2352,11 @@
           ` : `
             <div class="today-cta-row">
               <button type="button" class="btn-primary" data-start-session="1">▶ Start (${pick.minutes} min)</button>
+              <button type="button" class="btn-secondary tall" data-preview-workout="${esc(pick.id)}">Preview</button>
               ${count > 1 ? `
-                <button type="button" class="btn-secondary tall" data-swap-today="1">↻ Swap Today</button>
+                <button type="button" class="btn-secondary tall" data-swap-today="1">↻ Swap</button>
               ` : `
-                <button type="button" class="btn-secondary tall" data-home-mode="3d">Switch to 3D Guided</button>
+                <button type="button" class="btn-secondary tall" data-home-mode="3d">3D Guided</button>
               `}
             </div>
             ${count === 1 ? `<div class="card-sub" style="margin:0;">1 matching video for ${esc(focusMeta.label)} — try 3D Guided for more drills.</div>` : ""}
@@ -2159,6 +2569,14 @@
               <span>Repeat This Plan Every Week</span>
             </label>
 
+            <form id="pref-music-playlist-form" class="field-group">
+              <label class="field-label" for="pref-music-playlist-input">My YouTube Music Playlist URL (optional · saved per profile)</label>
+              <div class="smart-search-row">
+                <input type="url" class="text-input" id="pref-music-playlist-input" value="${esc(profileData.musicPlaylistUrl || "")}" placeholder="https://music.youtube.com/playlist?list=...">
+                <button type="submit" class="btn-secondary" style="white-space:nowrap;">Save Playlist</button>
+              </div>
+            </form>
+
             <form id="pref-paste-yt-form" class="smart-search-row">
               <input type="url" class="text-input" id="pref-yt-url-input" placeholder="Paste any YouTube workout link to play..." aria-label="Paste YouTube workout link">
               <button type="submit" class="btn-secondary" style="white-space:nowrap;">▶ Load Link</button>
@@ -2170,13 +2588,21 @@
     `;
 
     root.innerHTML = `
-      ${modeSwitchHTML}
-      <article class="card today-main-card" id="card-today-workout">
-        ${cardBodyHTML}
-      </article>
-      ${weekStripHTML}
-      ${prefsDrawerHTML}
+      <div class="home-focus-column">
+        ${modeSwitchHTML}
+        <article class="card today-main-card" id="card-today-workout">
+          ${cardBodyHTML}
+        </article>
+        ${weekStripHTML}
+        ${prefsDrawerHTML}
+      </div>
+      ${mode === "youtube" ? renderWorkoutBrowserSectionHTML("browse") : ""}
     `;
+
+    if (mode === "youtube" && ui.playerActive) {
+      ensureYouTubeIframeAPI();
+      attachYouTubePlayers();
+    }
 
     // Preserve horizontal Focus Chip strip scroll without snapping back to 0
     const nextFocusStrip = document.getElementById("focus-chip-strip");
@@ -2279,6 +2705,8 @@
 
     if (ui.view === "tools") {
       renderToolsView();
+    } else if (ui.view === "favorites") {
+      renderFavoritesView();
     } else {
       ui.view = "home";
       renderOptionAHome();
@@ -2335,6 +2763,122 @@
     document.addEventListener("click", (e) => {
       const target = e.target;
 
+      // Heart / Favorite toggle FIRST so tapping ♡ on a browse card never opens preview
+      const earlyFavBtn = target.closest("[data-toggle-fav]");
+      if (earlyFavBtn && profileData) {
+        const wId = earlyFavBtn.dataset.toggleFav;
+        const exists = profileData.favorites.includes(wId);
+        mutateWithUndo(exists ? "Removed from favorites" : "Saved to favorites", () => {
+          if (exists) profileData.favorites = profileData.favorites.filter((id) => id !== wId);
+          else profileData.favorites.unshift(wId);
+        });
+        if (ui.previewWorkoutId === wId) {
+          const modalFav = document.querySelector("#preview-modal [data-toggle-fav]");
+          if (modalFav) {
+            const nowFav = profileData.favorites.includes(wId);
+            modalFav.classList.toggle("active", nowFav);
+            modalFav.textContent = nowFav ? "♥" : "♡";
+            modalFav.setAttribute("aria-label", nowFav ? "Remove from Favorites" : "Save to Favorites");
+          }
+        }
+        return;
+      }
+
+      // Music Mode live toggle (Preview Modal or Active Workout Player — preserves exact timestamp!)
+      const musicBtn = target.closest("[data-toggle-music-mode]");
+      if (musicBtn && profileData) {
+        const ctx = musicBtn.dataset.toggleMusicMode;
+        const isPreview = ctx === "preview";
+        const currentSec = getLiveYouTubeTimestamp(isPreview);
+        profileData.musicMode = !profileData.musicMode;
+        persistProfile();
+        if (isPreview && ui.previewWorkoutId) {
+          openPreviewModal(ui.previewWorkoutId, currentSec);
+        } else {
+          ui.ytStartOffset = currentSec;
+          renderOptionAHome();
+          mount3DViewerIfPresent();
+        }
+        return;
+      }
+
+      // Preview Modal open, close, and "Select as Workout"
+      if (target.closest("[data-close-preview]") || target.id === "preview-modal") {
+        closePreviewModal();
+        return;
+      }
+      const selectPreviewBtn = target.closest("[data-select-preview-workout]");
+      if (selectPreviewBtn && profileData) {
+        const wId = selectPreviewBtn.dataset.selectPreviewWorkout;
+        closePreviewModal();
+        profileData.workoutMode = "youtube";
+        profileData.selectedWorkoutId = wId;
+        ui.activeWorkoutId = wId;
+        ui.view = "home";
+        ui.ytStartOffset = 0;
+        ui.playerActive = true;
+        ui.guidedActive = false;
+        ui.timerSeconds = 0;
+        if (DEV.bt.connected) DEV.resetBluetoothSessionStats();
+        startTimer();
+        persistProfile();
+        renderAll();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      const previewCard = target.closest("[data-preview-workout]");
+      if (previewCard && profileData) {
+        openPreviewModal(previewCard.dataset.previewWorkout);
+        return;
+      }
+
+      // Strict Duration & Type Filter Chips (Browse Grid & Favorites)
+      const durChip = target.closest("[data-browse-dur]");
+      if (durChip) {
+        const scope = durChip.dataset.filterScope;
+        const val = durChip.dataset.browseDur === "all" ? "all" : Number(durChip.dataset.browseDur);
+        if (scope === "favorites") {
+          ui.favDuration = val;
+          renderFavoritesView();
+        } else {
+          ui.browseDuration = val;
+          renderOptionAHome();
+        }
+        return;
+      }
+      const typeChip = target.closest("[data-browse-type]");
+      if (typeChip) {
+        const scope = typeChip.dataset.filterScope;
+        const val = typeChip.dataset.browseType || "all";
+        if (scope === "favorites") {
+          ui.favType = val;
+          renderFavoritesView();
+        } else {
+          ui.browseType = val;
+          renderOptionAHome();
+        }
+        return;
+      }
+      const clearFiltersBtn = target.closest("[data-clear-browse-filters]");
+      if (clearFiltersBtn) {
+        const scope = clearFiltersBtn.dataset.clearBrowseFilters;
+        if (scope === "favorites") {
+          ui.favDuration = "all";
+          ui.favType = "all";
+          renderFavoritesView();
+        } else {
+          ui.browseDuration = "all";
+          ui.browseType = "all";
+          renderOptionAHome();
+        }
+        return;
+      }
+      if (target.closest("[data-toggle-add-custom]")) {
+        ui.addCustomOpen = !ui.addCustomOpen;
+        renderOptionAHome();
+        return;
+      }
+
       // Manual Keep Screen Awake Toggle
       if (target.closest("[data-toggle-wake-lock]")) {
         ui.manualWakeLock = !ui.manualWakeLock;
@@ -2373,6 +2917,9 @@
         profileData.workoutMode = homeModeBtn.dataset.homeMode;
         ui.playerActive = false;
         ui.guidedActive = false;
+        ui.activeWorkoutId = null;
+        ui.ytStartOffset = 0;
+        destroyYouTubePlayerHandles();
         stopTimer();
         persistProfile();
         renderAll();
@@ -2382,6 +2929,9 @@
       if (focusChipBtn && profileData) {
         profileData.focusOverride = focusChipBtn.dataset.focusChip;
         profileData.swapIndex = 0;
+        ui.activeWorkoutId = null;
+        ui.ytStartOffset = 0;
+        destroyYouTubePlayerHandles();
         const nextOrdered = getOrdered3DPlaylist(getResolvedFocus(getActiveDayKey()));
         if (nextOrdered.length) {
           profileData.splitMixer.activeExerciseId = nextOrdered[0].id;
@@ -2396,6 +2946,9 @@
       }
       if (target.closest("[data-swap-today]") && profileData) {
         profileData.swapIndex = (Number(profileData.swapIndex) || 0) + 1;
+        ui.activeWorkoutId = null;
+        ui.ytStartOffset = 0;
+        destroyYouTubePlayerHandles();
         const nextOrdered = getOrdered3DPlaylist(getResolvedFocus(getActiveDayKey()));
         if (nextOrdered.length) {
           profileData.splitMixer.activeExerciseId = nextOrdered[0].id;
@@ -2572,6 +3125,8 @@
         if (first.type === "youtube") {
           profileData.workoutMode = "youtube";
           profileData.selectedWorkoutId = first.refId;
+          ui.activeWorkoutId = first.refId;
+          ui.ytStartOffset = 0;
           ui.playerActive = true;
           ui.timerSeconds = 0;
           startTimer();
@@ -2589,8 +3144,7 @@
 
       // 1-Tap Open Saved Favorites
       if (target.closest("[data-open-favorites]")) {
-        ui.view = "workouts";
-        ui.workoutFilterCat = "favorites";
+        ui.view = "favorites";
         renderAll();
         window.scrollTo({ top: 0, behavior: "smooth" });
         return;
@@ -2610,6 +3164,8 @@
         const rawView = navBtn.dataset.view || navBtn.dataset.navGo;
         if (rawView === "home") {
           ui.view = "home";
+        } else if (rawView === "favorites") {
+          ui.view = "favorites";
         } else if (rawView === "tools") {
           ui.view = "tools";
         } else if (["recovery", "log", "settings"].includes(rawView)) {
@@ -2681,8 +3237,17 @@
         });
         refreshStore();
         ui.playerActive = false;
+        ui.guidedActive = false;
+        ui.activeWorkoutId = null;
+        ui.ytStartOffset = 0;
+        ui.browseDuration = "all";
+        ui.browseType = "all";
+        ui.favDuration = "all";
+        ui.favType = "all";
         ui.youthTab = "3d";
         ui.viewerSex = null;
+        destroyYouTubePlayerHandles();
+        closePreviewModal();
         resetViewerTransientState();
         ui.view = "home";
         stopTimer();
@@ -2751,7 +3316,7 @@
         mount3DViewerIfPresent();
         return;
       }
-      if (target.closest("[data-stop-player]")) { ui.playerActive = false; stopTimer(); renderOptionAHome(); mount3DViewerIfPresent(); return; }
+      if (target.closest("[data-stop-player]")) { ui.playerActive = false; ui.ytStartOffset = 0; destroyYouTubePlayerHandles(); stopTimer(); renderOptionAHome(); mount3DViewerIfPresent(); return; }
       if (target.closest("[data-timer-toggle]")) { if (ui.timerRunning) stopTimer(); else startTimer(); renderOptionAHome(); mount3DViewerIfPresent(); return; }
       if (target.closest("[data-complete-active-workout]")) {
         const w = D.getWorkoutById(profileData.selectedWorkoutId, profileData.customVideos);
@@ -3010,7 +3575,7 @@
         DEV.disconnectBluetoothHR();
         S.setActiveProfile(switchProf.dataset.switchProfile);
         refreshStore();
-        ui.playerActive = false; ui.youthTab = "3d"; ui.viewerSex = null; resetViewerTransientState(); stopTimer();
+        ui.playerActive = false; ui.guidedActive = false; ui.activeWorkoutId = null; ui.ytStartOffset = 0; ui.browseDuration = "all"; ui.browseType = "all"; ui.favDuration = "all"; ui.favType = "all"; ui.youthTab = "3d"; ui.viewerSex = null; destroyYouTubePlayerHandles(); closePreviewModal(); resetViewerTransientState(); stopTimer();
         renderAll();
         showUndo(`Switched to ${profileMeta.displayName}`);
         return;
@@ -3386,8 +3951,77 @@
       }
     });
 
-    // Preferences Drawer: Paste Custom YouTube URL
+    // Browse Grid: Add Custom YouTube Workout with Duration, Type & Exercise Bullets
     document.addEventListener("submit", (e) => {
+      if (e.target && e.target.id === "browse-add-custom-form") {
+        e.preventDefault();
+        if (!profileData) return;
+        const urlVal = (document.getElementById("custom-yt-url")?.value || "").trim();
+        const titleVal = (document.getElementById("custom-yt-title")?.value || "").trim();
+        const durVal = Number(document.getElementById("custom-yt-duration")?.value) || 20;
+        const typeVal = document.getElementById("custom-yt-type")?.value || "strength";
+        const bulletsRaw = (document.getElementById("custom-yt-bullets")?.value || "").trim();
+
+        const ytId = DEV.extractYouTubeId ? DEV.extractYouTubeId(urlVal) : (urlVal.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/) || [])[1];
+        if (!ytId) {
+          showNotice("Please paste a valid YouTube link (youtube.com/watch?v=... or youtu.be/...).");
+          return;
+        }
+        const bullets = bulletsRaw
+          ? bulletsRaw.split(/\n|,/).map((s) => s.trim()).filter(Boolean).slice(0, 5)
+          : ["Warm-up & mobility prep", "Main custom workout session", "Cool-down stretch"];
+        const customId = `custom-${ytId}`;
+        const typeMeta = D.getWorkoutTypeMeta(typeVal);
+        const newVideo = {
+          id: customId,
+          audience: "all",
+          ytId,
+          title: titleVal || `${durVal}-Min Custom ${typeMeta.label}`,
+          creator: "Custom Link",
+          channelId: null,
+          trustedTop10: false,
+          category: typeVal,
+          workoutType: typeVal,
+          coach: "mix",
+          minutes: durVal,
+          intensity: "Moderate",
+          rpe: 7,
+          muscles: ["quads", "glutes", "core", "chest"],
+          tags: [typeMeta.label, `${durVal} Min`, "Custom Link"],
+          cues: bullets.join(" · "),
+          exercises: bullets,
+          breakdown: {
+            warmup: bullets[0] || "2–3 min warm-up",
+            main: bullets.slice(1, -1).join("; ") || bullets[0] || "Main custom session",
+            cooldown: bullets[bullets.length - 1] || "2 min cool-down"
+          }
+        };
+        mutateWithUndo(`Added "${newVideo.title}"`, () => {
+          profileData.customVideos = profileData.customVideos.filter((v) => v.id !== customId);
+          profileData.customVideos.unshift(newVideo);
+        });
+        ui.addCustomOpen = false;
+        ui.browseDuration = "all";
+        ui.browseType = "all";
+        renderAll();
+        return;
+      }
+
+      if (e.target && e.target.id === "pref-music-playlist-form") {
+        e.preventDefault();
+        if (!profileData) return;
+        const raw = (document.getElementById("pref-music-playlist-input")?.value || "").trim();
+        if (raw && !sanitizeExternalUrl(raw)) {
+          showNotice("Please enter a valid https:// YouTube Music playlist URL.");
+          return;
+        }
+        profileData.musicPlaylistUrl = raw ? sanitizeExternalUrl(raw) : "";
+        persistProfile();
+        renderOptionAHome();
+        showNotice(profileData.musicPlaylistUrl ? "YouTube Music playlist saved for this profile." : "YouTube Music playlist cleared.");
+        return;
+      }
+
       if (e.target && e.target.id === "pref-paste-yt-form") {
         e.preventDefault();
         if (!profileData) return;
@@ -3410,19 +4044,22 @@
             channelId: null,
             trustedTop10: false,
             category: "strength",
+            workoutType: "strength",
             coach: "mix",
             minutes: 20,
             intensity: "Moderate",
             rpe: 7,
             muscles: ["quads", "glutes", "core", "chest"],
             tags: ["Custom Link"],
-            cues: "Added from Preferences."
+            cues: "Added from Preferences.",
+            exercises: ["Warm-up prep", "Main custom YouTube workout", "Cool-down stretch"],
+            breakdown: { warmup: "2–3 min warm-up", main: "Custom YouTube workout session", cooldown: "2 min cool-down" }
           });
         }
         profileData.workoutMode = "youtube";
-        profileData.focusOverride = "full";
-        profileData.swapIndex = 0;
         profileData.selectedWorkoutId = customId;
+        ui.activeWorkoutId = customId;
+        ui.ytStartOffset = 0;
         ui.ytImportStatus = "Custom video loaded!";
         ui.playerActive = true;
         ui.timerSeconds = 0;
@@ -3442,7 +4079,16 @@
 
     // Keyboard Support
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") { closeGuideModal(); return; }
+      if (e.key === "Escape") {
+        if (ui.previewWorkoutId) { closePreviewModal(); return; }
+        closeGuideModal();
+        return;
+      }
+      if ((e.key === "Enter" || e.key === " ") && e.target && e.target.classList && e.target.classList.contains("browse-card")) {
+        e.preventDefault();
+        openPreviewModal(e.target.dataset.previewWorkout);
+        return;
+      }
       if ((e.key === "Enter" || e.key === " ") && e.target && e.target.dataset && e.target.dataset.muscle) {
         e.preventDefault();
         ui.selectedMuscle = e.target.dataset.muscle;
